@@ -19,3 +19,7 @@ mention third-party brands in store metadata.
 - `./gradlew assembleDebug testDebugUnitTest`
 - `./gradlew assembleRelease` runs R8 and lintVital; check it after touching models
   that are serialized (keep rules live in `app/proguard-rules.pro`).
+
+<!-- coder-scoped-rules -->
+## Proje kuralları
+<!-- /coder-scoped-rules -->
