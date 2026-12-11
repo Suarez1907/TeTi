@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.android.billingclient.api.ProductDetails
 import com.teti.iptv.R
 import com.teti.iptv.billing.BillingManager
 import com.teti.iptv.billing.EntitlementRepository
@@ -53,6 +54,33 @@ fun PaywallScreen(
 
     LaunchedEffect(Unit) { viewModel.billingManager.startConnection() }
 
+    PaywallContent(
+        isPro = isPro,
+        products = products,
+        onPurchase = { details ->
+            if (activity != null) {
+                val offerToken =
+                    details.subscriptionOfferDetails?.firstOrNull()?.offerToken
+                viewModel.billingManager.launchPurchase(activity, details, offerToken)
+            }
+        },
+        onRestore = { viewModel.restore() },
+        onBack = onBack,
+    )
+}
+
+/**
+ * Stateless paywall body, split out so Compose UI tests can drive it with
+ * fake product/entitlement state without Hilt or a live BillingClient.
+ */
+@Composable
+fun PaywallContent(
+    isPro: Boolean,
+    products: List<ProductDetails>,
+    onPurchase: (ProductDetails) -> Unit,
+    onRestore: () -> Unit,
+    onBack: () -> Unit,
+) {
     Column(
         modifier =
             Modifier
@@ -123,15 +151,7 @@ fun PaywallScreen(
                         stringResource(R.string.paywall_lifetime, price)
                     }
                 Button(
-                    onClick = {
-                        if (activity != null) {
-                            val offerToken =
-                                details.subscriptionOfferDetails
-                                    ?.firstOrNull()
-                                    ?.offerToken
-                            viewModel.billingManager.launchPurchase(activity, details, offerToken)
-                        }
-                    },
+                    onClick = { onPurchase(details) },
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -159,7 +179,7 @@ fun PaywallScreen(
 
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                onClick = { viewModel.restore() },
+                onClick = onRestore,
                 modifier =
                     Modifier
                         .fillMaxWidth()
