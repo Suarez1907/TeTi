@@ -10,9 +10,10 @@ import kotlinx.serialization.Serializable
     tableName = "vod_series",
     indices = [
         Index(value = ["profileId", "categoryName"]),
-        Index(value = ["imdbRating"]),
-        Index(value = ["title"])
-    ]
+        Index(value = ["profileId", "isFavorite"]),
+        Index(value = ["profileId", "imdbRating"]),
+        Index(value = ["profileId", "title"]),
+    ],
 )
 data class SeriesEntity(
     @PrimaryKey val seriesId: String,
@@ -25,5 +26,5 @@ data class SeriesEntity(
     val imdbRating: Float? = null,
     val releaseYear: Int? = null,
     val lastModified: Long = 0L,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
 )

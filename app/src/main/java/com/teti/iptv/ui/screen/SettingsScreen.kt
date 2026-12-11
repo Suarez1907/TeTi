@@ -48,10 +48,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.teti.iptv.R
 import com.teti.iptv.data.local.entity.PlaylistProfileEntity
 import com.teti.iptv.data.local.entity.PlaylistType
 import com.teti.iptv.player.BufferProfile
@@ -67,7 +69,8 @@ import com.teti.iptv.ui.viewmodel.SettingsViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel = hiltViewModel()
+    onOpenPaywall: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val activeProfile by viewModel.activeProfile.collectAsState()
@@ -79,58 +82,66 @@ fun SettingsScreen(
     val isSyncing by viewModel.isSyncing.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var showDisclaimer by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
     ) {
-        ScreenHeading(title = "Ayarlar", subtitle = "Profil, oynatıcı ve anahtarlar")
+        ScreenHeading(title = stringResource(R.string.settings_title), subtitle = stringResource(R.string.settings_subtitle))
         Text(
-            "Oynatma listeleri",
+            stringResource(R.string.settings_playlists),
             color = TeTiText,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
 
         profiles.forEach { profile ->
             val isActive = profile.id == activeProfile?.id
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .tetiClickable(shape = RoundedCornerShape(14.dp)) { viewModel.selectProfile(profile.id) },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .tetiClickable(shape = RoundedCornerShape(14.dp)) { viewModel.selectProfile(profile.id) },
                 color = DarkSurface,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(14.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = profile.name,
                             color = if (isActive) MaterialTheme.colorScheme.primary else Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
                         )
                         Text(
                             text = "${profile.type} • ${profile.serverUrl}",
                             color = Color.Gray,
                             fontSize = 12.sp,
-                            maxLines = 1
+                            maxLines = 1,
                         )
                     }
 
                     if (isActive) {
-                        Icon(Icons.Default.Check, contentDescription = "Aktif", tint = DarkRed, modifier = Modifier.padding(end = 8.dp))
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = stringResource(R.string.settings_active),
+                            tint = DarkRed,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
                     }
 
                     IconButton(onClick = { viewModel.deleteProfile(profile) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Sil", tint = Color.Gray)
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.settings_delete), tint = Color.Gray)
                     }
                 }
             }
@@ -140,23 +151,23 @@ fun SettingsScreen(
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         ) {
             Button(
                 onClick = { showAddDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Profil Ekle")
+                Text(stringResource(R.string.settings_add_profile))
             }
 
             if (activeProfile != null) {
                 OutlinedButton(
                     onClick = { viewModel.syncCurrentProfile() },
                     enabled = !isSyncing,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
                 ) {
                     if (isSyncing) {
                         CircularProgressIndicator(modifier = Modifier.height(16.dp).width(16.dp), color = Color.White)
@@ -164,7 +175,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Senkronize Et")
+                    Text(stringResource(R.string.settings_sync))
                 }
             }
         }
@@ -176,34 +187,35 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Oynatıcı",
+            stringResource(R.string.settings_player),
             color = TeTiText,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            "Tampon (buffer) modu",
+            stringResource(R.string.settings_buffer_mode),
             color = TeTiMuted,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(modifier = Modifier.height(4.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         ) {
             BufferProfile.entries.forEach { p ->
                 val isSelected = p == bufferProfile
                 Button(
                     onClick = { viewModel.setBufferProfile(p) },
                     modifier = Modifier.height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isSelected) DarkRed else DarkSurface,
-                        contentColor = if (isSelected) TeTiAmberDeep else TeTiText
-                    ),
-                    shape = RoundedCornerShape(12.dp)
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = if (isSelected) DarkRed else DarkSurface,
+                            contentColor = if (isSelected) TeTiAmberDeep else TeTiText,
+                        ),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(p.title, fontSize = 12.sp)
                 }
@@ -212,29 +224,30 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Yazılımsal çözücü", color = TeTiText, style = MaterialTheme.typography.bodyLarge)
-                Text("Donanım desteği olmayan ses ve videolar için", color = TeTiMuted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.settings_software_decoder), color = TeTiText, style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.settings_software_decoder_hint), color = TeTiMuted, style = MaterialTheme.typography.bodySmall)
             }
             Switch(
                 checked = useSoftwareDecoder,
                 onCheckedChange = { viewModel.setSoftwareDecoder(it) },
-                colors = SwitchDefaults.colors(checkedThumbColor = DarkRed)
+                colors = SwitchDefaults.colors(checkedThumbColor = DarkRed),
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Puan servisleri",
+            stringResource(R.string.settings_rating_services),
             color = TeTiText,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -246,10 +259,11 @@ fun SettingsScreen(
                 viewModel.setOmdbApiKey(it)
             },
             label = { Text("OMDb API Key") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            singleLine = true
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            singleLine = true,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -262,13 +276,57 @@ fun SettingsScreen(
                 viewModel.setTmdbApiKey(it)
             },
             label = { Text("TMDB API Key (v3 auth)") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            singleLine = true
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            singleLine = true,
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.settings_pro_title),
+            color = TeTiText,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.settings_pro_subtitle),
+            color = TeTiMuted,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = onOpenPaywall,
+            modifier = Modifier.padding(horizontal = 16.dp).height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            shape = RoundedCornerShape(12.dp),
+        ) { Text(stringResource(R.string.settings_pro_button)) }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.settings_legal_title),
+            color = TeTiText,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { showDisclaimer = true },
+            modifier = Modifier.padding(horizontal = 16.dp).height(52.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) { Text(stringResource(R.string.settings_disclaimer_button)) }
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    if (showDisclaimer) {
+        DisclaimerDialog(
+            onAccept = { showDisclaimer = false },
+            onDismiss = { showDisclaimer = false },
+        )
     }
 
     if (showAddDialog) {
@@ -279,7 +337,7 @@ fun SettingsScreen(
                     showAddDialog = false
                     viewModel.syncCurrentProfile()
                 }
-            }
+            },
         )
     }
 }
@@ -287,7 +345,7 @@ fun SettingsScreen(
 @Composable
 fun AddProfileDialog(
     onDismiss: () -> Unit,
-    onSave: (PlaylistProfileEntity) -> Unit
+    onSave: (PlaylistProfileEntity) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(PlaylistType.XTREAM) }
@@ -308,19 +366,21 @@ fun AddProfileDialog(
                     Button(
                         onClick = { type = PlaylistType.XTREAM },
                         modifier = Modifier.height(48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == PlaylistType.XTREAM) DarkRed else DarkSurface,
-                            contentColor = if (type == PlaylistType.XTREAM) TeTiAmberDeep else Color.White
-                        )
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = if (type == PlaylistType.XTREAM) DarkRed else DarkSurface,
+                                contentColor = if (type == PlaylistType.XTREAM) TeTiAmberDeep else Color.White,
+                            ),
                     ) { Text("Xtream", fontSize = 12.sp) }
 
                     Button(
                         onClick = { type = PlaylistType.M3U_URL },
                         modifier = Modifier.height(48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == PlaylistType.M3U_URL) DarkRed else DarkSurface,
-                            contentColor = if (type == PlaylistType.M3U_URL) TeTiAmberDeep else Color.White
-                        )
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = if (type == PlaylistType.M3U_URL) DarkRed else DarkSurface,
+                                contentColor = if (type == PlaylistType.M3U_URL) TeTiAmberDeep else Color.White,
+                            ),
                     ) { Text("M3U URL", fontSize = 12.sp) }
                 }
 
@@ -329,18 +389,28 @@ fun AddProfileDialog(
                     value = serverUrl,
                     onValueChange = { serverUrl = it },
                     label = { Text(if (type == PlaylistType.XTREAM) "Sunucu URL (http://...:port)" else "M3U Linki") },
-                    singleLine = true
+                    singleLine = true,
                 )
 
                 if (type == PlaylistType.XTREAM) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Kullanıcı Adı") }, singleLine = true)
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text("Kullanıcı Adı") },
+                        singleLine = true,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Şifre") }, singleLine = true)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(value = epgUrl, onValueChange = { epgUrl = it }, label = { Text("EPG URL (İsteğe Bağlı)") }, singleLine = true)
+                OutlinedTextField(
+                    value = epgUrl,
+                    onValueChange = { epgUrl = it },
+                    label = { Text("EPG URL (İsteğe Bağlı)") },
+                    singleLine = true,
+                )
             }
         },
         confirmButton = {
@@ -354,16 +424,16 @@ fun AddProfileDialog(
                                 serverUrl = serverUrl.trim(),
                                 username = username.trim().ifBlank { null },
                                 password = password.trim().ifBlank { null },
-                                epgUrl = epgUrl.trim().ifBlank { null }
-                            )
+                                epgUrl = epgUrl.trim().ifBlank { null },
+                            ),
                         )
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = DarkRed, contentColor = TeTiAmberDeep)
+                colors = ButtonDefaults.buttonColors(containerColor = DarkRed, contentColor = TeTiAmberDeep),
             ) { Text("Kaydet") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("İptal") }
-        }
+        },
     )
 }

@@ -9,11 +9,11 @@ import kotlinx.serialization.Serializable
 @Entity(
     tableName = "channels",
     indices = [
-        Index(value = ["profileId", "categoryName"]),
+        Index(value = ["profileId", "categoryName", "isHidden", "sortOrder"]),
+        Index(value = ["profileId", "isFavorite", "isHidden"]),
+        Index(value = ["profileId", "name"]),
         Index(value = ["epgChannelId"]),
-        Index(value = ["isFavorite"]),
-        Index(value = ["name"])
-    ]
+    ],
 )
 data class ChannelEntity(
     @PrimaryKey val streamId: String,
@@ -25,5 +25,5 @@ data class ChannelEntity(
     val epgChannelId: String? = null,
     val isFavorite: Boolean = false,
     val isHidden: Boolean = false,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
 )

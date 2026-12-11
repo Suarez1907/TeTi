@@ -23,15 +23,25 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.teti.iptv.R
+import com.teti.iptv.data.local.AppPreferences
 import com.teti.iptv.data.local.entity.ChannelEntity
 import com.teti.iptv.data.local.entity.SeriesEntity
 import com.teti.iptv.data.local.entity.VodEntity
 import com.teti.iptv.ui.device.rememberDeviceProfile
+import com.teti.iptv.ui.screen.DisclaimerDialog
 import com.teti.iptv.ui.screen.LiveTvScreen
 import com.teti.iptv.ui.screen.SearchScreen
 import com.teti.iptv.ui.screen.SeriesScreen
@@ -42,21 +52,40 @@ import com.teti.iptv.ui.theme.TeTiAmberDeep
 import com.teti.iptv.ui.theme.TeTiInk
 import com.teti.iptv.ui.theme.TeTiMuted
 import com.teti.iptv.ui.theme.TeTiSurface
+import com.teti.iptv.ui.viewmodel.MainShellPreferencesViewModel
 import kotlinx.coroutines.launch
 
-private data class TabSpec(val title: String, val icon: ImageVector)
-
-private val tabs = listOf(
-    TabSpec("Canlı", Icons.Default.LiveTv),
-    TabSpec("Filmler", Icons.Default.Movie),
-    TabSpec("Diziler", Icons.Default.Tv),
-    TabSpec("Ara", Icons.Default.Search),
-    TabSpec("Ayarlar", Icons.Default.Settings)
+private data class TabSpec(
+    val titleRes: Int,
+    val icon: ImageVector,
 )
+
+private val tabs =
+    listOf(
+        TabSpec(R.string.tab_live_tv, Icons.Default.LiveTv),
+        TabSpec(R.string.tab_movies, Icons.Default.Movie),
+        TabSpec(R.string.tab_series, Icons.Default.Tv),
+        TabSpec(R.string.tab_search, Icons.Default.Search),
+        TabSpec(R.string.tab_settings, Icons.Default.Settings),
+    )
 
 @Composable
 fun MainShell(navController: NavHostController) {
     val device = rememberDeviceProfile()
+    val preferences: AppPreferences = hiltViewModel<MainShellPreferencesViewModel>().preferences
+    val disclaimerAccepted by preferences.disclaimerAccepted.collectAsState()
+    var showDisclaimer by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(disclaimerAccepted) {
+        if (!disclaimerAccepted) showDisclaimer = true
+    }
+    if (showDisclaimer) {
+        DisclaimerDialog(
+            onAccept = {
+                preferences.setDisclaimerAccepted(true)
+                showDisclaimer = false
+            },
+        )
+    }
     val pagerState = rememberPagerState(pageCount = { Screen.TAB_COUNT })
     val scope = rememberCoroutineScope()
     val backTarget = Screen.backTab(pagerState.currentPage)
@@ -80,26 +109,28 @@ fun MainShell(navController: NavHostController) {
                         NavigationBarItem(
                             selected = selected,
                             onClick = { openPage(index) },
-                            icon = { Icon(tab.icon, contentDescription = tab.title) },
-                            label = { Text(tab.title) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = TeTiAmber,
-                                selectedTextColor = TeTiAmber,
-                                indicatorColor = TeTiAmber.copy(alpha = 0.18f),
-                                unselectedIconColor = TeTiMuted,
-                                unselectedTextColor = TeTiMuted
-                            )
+                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.titleRes)) },
+                            label = { Text(stringResource(tab.titleRes)) },
+                            colors =
+                                NavigationBarItemDefaults.colors(
+                                    selectedIconColor = TeTiAmber,
+                                    selectedTextColor = TeTiAmber,
+                                    indicatorColor = TeTiAmber.copy(alpha = 0.18f),
+                                    unselectedIconColor = TeTiMuted,
+                                    unselectedTextColor = TeTiMuted,
+                                ),
                         )
                     }
                 }
             }
-        }
+        },
     ) { padding ->
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(if (device.isTelevision) 12.dp else 0.dp)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(if (device.isTelevision) 12.dp else 0.dp),
         ) {
             if (device.useNavigationRail) {
                 NavigationRail(containerColor = TeTiSurface) {
@@ -108,15 +139,16 @@ fun MainShell(navController: NavHostController) {
                         NavigationRailItem(
                             selected = selected,
                             onClick = { openPage(index) },
-                            icon = { Icon(tab.icon, contentDescription = tab.title) },
-                            label = { Text(tab.title) },
-                            colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = TeTiAmberDeep,
-                                selectedTextColor = TeTiAmber,
-                                indicatorColor = TeTiAmber,
-                                unselectedIconColor = TeTiMuted,
-                                unselectedTextColor = TeTiMuted
-                            )
+                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.titleRes)) },
+                            label = { Text(stringResource(tab.titleRes)) },
+                            colors =
+                                NavigationRailItemDefaults.colors(
+                                    selectedIconColor = TeTiAmberDeep,
+                                    selectedTextColor = TeTiAmber,
+                                    indicatorColor = TeTiAmber,
+                                    unselectedIconColor = TeTiMuted,
+                                    unselectedTextColor = TeTiMuted,
+                                ),
                         )
                     }
                 }
@@ -124,25 +156,45 @@ fun MainShell(navController: NavHostController) {
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 userScrollEnabled = device.pagerSwipeEnabled,
-                beyondViewportPageCount = 0
+                beyondViewportPageCount = 0,
             ) { page ->
                 when (page) {
-                    Screen.TAB_LIVE -> LiveTvScreen(onPlayChannel = { navController.openPlayer(it) })
-                    Screen.TAB_VOD -> VodScreen(
-                        onMovieClick = { navController.openVod(it) },
-                        onPlayMovie = { navController.openMovie(it) }
-                    )
-                    Screen.TAB_SERIES -> SeriesScreen(onSeriesClick = { navController.openSeries(it) })
-                    Screen.TAB_SEARCH -> SearchScreen(
-                        onPlayChannel = { navController.openPlayer(it) },
-                        onMovieClick = { navController.openVod(it) },
-                        onSeriesClick = { navController.openSeries(it) }
-                    )
-                    Screen.TAB_SETTINGS -> SettingsScreen()
+                    Screen.TAB_LIVE -> {
+                        LiveTvScreen(onPlayChannel = { navController.openPlayer(it) })
+                    }
+
+                    Screen.TAB_VOD -> {
+                        VodScreen(
+                            onMovieClick = { navController.openVod(it) },
+                            onPlayMovie = { navController.openMovie(it) },
+                        )
+                    }
+
+                    Screen.TAB_SERIES -> {
+                        SeriesScreen(onSeriesClick = { navController.openSeries(it) })
+                    }
+
+                    Screen.TAB_SEARCH -> {
+                        SearchScreen(
+                            onPlayChannel = { navController.openPlayer(it) },
+                            onMovieClick = { navController.openVod(it) },
+                            onSeriesClick = { navController.openSeries(it) },
+                        )
+                    }
+
+                    Screen.TAB_SETTINGS -> {
+                        SettingsScreen(onOpenPaywall = {
+                            navController.navigate(Screen.Paywall.route) {
+                                launchSingleTop =
+                                    true
+                            }
+                        })
+                    }
                 }
             }
         }
@@ -155,8 +207,8 @@ private fun NavHostController.openPlayer(channel: ChannelEntity) {
             url = channel.streamUrl,
             title = channel.name,
             contentId = channel.streamId,
-            isLive = true
-        )
+            isLive = true,
+        ),
     ) { launchSingleTop = true }
 }
 
@@ -166,8 +218,8 @@ private fun NavHostController.openMovie(movie: VodEntity) {
             url = movie.streamUrl,
             title = movie.title,
             contentId = movie.streamId,
-            isLive = false
-        )
+            isLive = false,
+        ),
     ) { launchSingleTop = true }
 }
 

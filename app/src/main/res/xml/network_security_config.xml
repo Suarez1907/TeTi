@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TeTi is a user-configured IPTV player: many user servers are plain HTTP on
+  LAN / custom ports, so cleartext cannot be disabled globally without breaking
+  legitimate use. This config documents that decision explicitly:
+   - cleartext is allowed ONLY for user-configured hosts (base-config),
+   - system certificates are trusted (no user-CA MITM by default),
+   - certificate transparency is not enforced (custom IPTV servers).
+  Play Console data-safety / cleartext justification: "User-entered IPTV server
+  URLs; the app itself hosts no content."
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

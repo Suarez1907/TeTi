@@ -4,6 +4,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.teti.iptv.data.local.dao.ChannelDao
 import com.teti.iptv.data.local.dao.EpgDao
 import com.teti.iptv.data.local.dao.PlaylistDao
@@ -23,8 +25,7 @@ class Converters {
     fun fromPlaylistType(value: PlaylistType): String = value.name
 
     @TypeConverter
-    fun toPlaylistType(value: String): PlaylistType =
-        runCatching { PlaylistType.valueOf(value) }.getOrDefault(PlaylistType.XTREAM)
+    fun toPlaylistType(value: String): PlaylistType = runCatching { PlaylistType.valueOf(value) }.getOrDefault(PlaylistType.XTREAM)
 }
 
 @Database(
@@ -34,17 +35,75 @@ class Converters {
         VodEntity::class,
         SeriesEntity::class,
         WatchHistoryEntity::class,
-        EpgProgramEntity::class
+        EpgProgramEntity::class,
     ],
-    version = 1,
-    exportSchema = false
+    version = 2,
+    exportSchema = false,
 )
 @TypeConverters(Converters::class)
 abstract class TeTiDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
+
     abstract fun channelDao(): ChannelDao
+
     abstract fun vodDao(): VodDao
+
     abstract fun seriesDao(): SeriesDao
+
     abstract fun epgDao(): EpgDao
+
     abstract fun watchHistoryDao(): WatchHistoryDao
+
+    companion object {
+        /**
+         * v1 -> v2: composite indexes for the hot paging/search paths
+         * (profile + category, profile + favorite, profile + sort/rating).
+         * Index names must match the @Entity(indices=...) declarations.
+         */
+        val MIGRATION_1_2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_channels_profileId_categoryName_isHidden_sortOrder` " +
+                            "ON `channels` (`profileId`, `categoryName`, `isHidden`, `sortOrder`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_channels_profileId_isFavorite_isHidden` " +
+                            "ON `channels` (`profileId`, `isFavorite`, `isHidden`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_channels_profileId_name` " +
+                            "ON `channels` (`profileId`, `name`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_movies_profileId_categoryName_addedTimestamp` " +
+                            "ON `vod_movies` (`profileId`, `categoryName`, `addedTimestamp`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_movies_profileId_isFavorite` " +
+                            "ON `vod_movies` (`profileId`, `isFavorite`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_movies_profileId_imdbRating` " +
+                            "ON `vod_movies` (`profileId`, `imdbRating`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_series_profileId_categoryName` " +
+                            "ON `vod_series` (`profileId`, `categoryName`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_series_profileId_isFavorite` " +
+                            "ON `vod_series` (`profileId`, `isFavorite`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_vod_series_profileId_imdbRating` " +
+                            "ON `vod_series` (`profileId`, `imdbRating`)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_watch_history_profileId_lastWatchedAt` " +
+                            "ON `watch_history` (`profileId`, `lastWatchedAt`)",
+                    )
+                }
+            }
+    }
 }
