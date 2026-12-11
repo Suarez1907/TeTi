@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogProperties
 import com.teti.iptv.R
 
 /** Legal disclaimer shown on first launch and reachable from Settings. */
@@ -23,7 +24,16 @@ fun DisclaimerDialog(
     val context = LocalContext.current
     val privacyUrl = stringResource(R.string.privacy_policy_url)
     AlertDialog(
-        onDismissRequest = { onDismiss?.invoke() ?: onAccept() },
+        // Dismissal must never imply acceptance: only the explicit accept
+        // button may call onAccept. On first launch (onDismiss == null) the
+        // dialog is mandatory, so back press / outside tap are disabled.
+        onDismissRequest = { onDismiss?.invoke() },
+        properties =
+            if (onDismiss == null) {
+                DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+            } else {
+                DialogProperties()
+            },
         title = { Text(stringResource(R.string.disclaimer_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

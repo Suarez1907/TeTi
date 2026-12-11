@@ -128,6 +128,13 @@ class BillingManager
             billingClient.launchBillingFlow(activity, flowParams)
         }
 
+        /**
+         * Re-validates entitlement against Play: queries both SUBS and INAPP.
+         * Only a successful (OK) response may change the local cache — on OK
+         * with no active purchase the cached Pro is revoked (cancelled/refunded
+         * entitlement), on any error the cache is left untouched and no new
+         * entitlement is granted from unverified data.
+         */
         suspend fun restorePurchases() {
             if (!billingClient.isReady) return
             val subs =
@@ -138,6 +145,22 @@ class BillingManager
                 billingClient.queryPurchasesAsync(
                     QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
                 )
+            val bothOk =
+                subs.billingResult.responseCode == BillingClient.BillingResponseCode.OK &&
+                    inApps.billingResult.responseCode == BillingClient.BillingResponseCode.OK
+            if (!bothOk) {
+                // Transient Billing/network error: never grant from unverified
+                // data and never revoke on an inconclusive answer.
+                crashReporter.setCustomKey(
+                    "billing_response_code",
+                    if (subs.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                        subs.billingResult.responseCode.toString()
+                    } else {
+                        inApps.billingResult.responseCode.toString()
+                    },
+                )
+                return
+            }
             val purchases =
                 (subs.purchasesList.orEmpty() + inApps.purchasesList.orEmpty())
                     .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }

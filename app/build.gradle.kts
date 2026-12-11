@@ -60,6 +60,11 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        getByName("androidTest") {
+            assets.srcDirs("$projectDir/schemas")
+        }
+    }
 }
 
 dependencies {
@@ -112,8 +117,22 @@ dependencies {
     // Google Play Billing (Freemium Pro). No ad SDK by design.
     implementation(libs.billing.ktx)
 
+    // Encrypted storage for the Pro entitlement cache (is_pro).
+    implementation(libs.androidx.security.crypto)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Room schema export: writes versioned schema JSON to app/schemas so
+// MigrationTestHelper can create historical (v1) databases in tests.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
