@@ -9,11 +9,11 @@ import kotlinx.serialization.Serializable
 @Entity(
     tableName = "vod_movies",
     indices = [
-        Index(value = ["profileId", "categoryName"]),
-        Index(value = ["imdbRating"]),
-        Index(value = ["addedTimestamp"]),
-        Index(value = ["title"])
-    ]
+        Index(value = ["profileId", "categoryName", "addedTimestamp"]),
+        Index(value = ["profileId", "isFavorite"]),
+        Index(value = ["profileId", "imdbRating"]),
+        Index(value = ["profileId", "title"]),
+    ],
 )
 data class VodEntity(
     @PrimaryKey val streamId: String,
@@ -27,5 +27,5 @@ data class VodEntity(
     val releaseYear: Int? = null,
     val containerExtension: String? = null,
     val addedTimestamp: Long = 0L,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
 )

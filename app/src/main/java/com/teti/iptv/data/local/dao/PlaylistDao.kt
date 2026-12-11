@@ -15,6 +15,9 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_profiles ORDER BY id ASC")
     fun getAllProfiles(): Flow<List<PlaylistProfileEntity>>
 
+    @Query("SELECT * FROM playlist_profiles ORDER BY id ASC")
+    suspend fun getAllProfilesOnce(): List<PlaylistProfileEntity>
+
     @Query("SELECT * FROM playlist_profiles WHERE isActive = 1 LIMIT 1")
     fun getActiveProfile(): Flow<PlaylistProfileEntity?>
 
@@ -46,5 +49,8 @@ interface PlaylistDao {
     }
 
     @Query("UPDATE playlist_profiles SET lastSyncedAt = :timestamp WHERE id = :profileId")
-    suspend fun updateLastSynced(profileId: Long, timestamp: Long)
+    suspend fun updateLastSynced(
+        profileId: Long,
+        timestamp: Long,
+    )
 }

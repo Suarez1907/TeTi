@@ -1,0 +1,58 @@
+<resources>
+    <string name="app_name">TeTi</string>
+    <string name="tab_live_tv">Live</string>
+    <string name="tab_movies">Filme</string>
+    <string name="tab_series">Serien</string>
+    <string name="tab_search">Suche</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_subtitle">Profile, Player und Schlüssel</string>
+    <string name="settings_playlists">Wiedergabelisten</string>
+    <string name="settings_add_profile">Profil hinzufügen</string>
+    <string name="settings_sync">Synchronisieren</string>
+    <string name="settings_player">Player</string>
+    <string name="settings_buffer_mode">Puffer-Modus</string>
+    <string name="settings_software_decoder">Software-Decoder</string>
+    <string name="settings_software_decoder_hint">Für Audio und Video ohne Hardware-Unterstützung</string>
+    <string name="settings_rating_services">Bewertungsdienste</string>
+    <string name="settings_active">Aktiv</string>
+    <string name="settings_delete">Löschen</string>
+    <string name="settings_pro_title">TeTi Pro</string>
+    <string name="settings_pro_subtitle">Unbegrenzte Playlists, erweiterte EPG, TMDB-Anreicherung und Backup</string>
+    <string name="settings_pro_button">Pro ansehen</string>
+    <string name="settings_pro_active">Pro ist aktiv</string>
+    <string name="settings_legal_title">Rechtliches</string>
+    <string name="settings_disclaimer_button">Haftungsausschluss &amp; Datenschutz</string>
+
+    <string name="paywall_title">TeTi Pro</string>
+    <string name="paywall_subtitle">Keine Werbung. Nur Ihre Playlists, besser.</string>
+    <string name="paywall_free_title">Kostenlos</string>
+    <string name="paywall_free_features">1 Playlist (Xtream oder M3U)\nBasis Live-TV, Filme und Serien\nBasis-Suche</string>
+    <string name="paywall_pro_title">Pro</string>
+    <string name="paywall_pro_features">Unbegrenzte Playlists\nErweiterte EPG-Einstellungen und automatische Synchronisierung\nTMDB-Anreicherung\nBackup &amp; Wiederherstellung von Favoriten und Einstellungen\nErweiterte Player-Funktionen</string>
+    <string name="paywall_yearly">Pro Jährlich — %1$s</string>
+    <string name="paywall_lifetime">Pro Lebenslang — %1$s</string>
+    <string name="paywall_restore">Käufe wiederherstellen</string>
+    <string name="paywall_continue_free">Kostenlos fortfahren</string>
+    <string name="paywall_already_pro">Pro ist auf diesem Gerät aktiv. Danke!</string>
+    <string name="paywall_no_products">Produkte sind noch nicht verfügbar. Bitte später erneut versuchen.</string>
+
+    <string name="disclaimer_title">Haftungsausschluss</string>
+    <string name="disclaimer_body">TeTi ist nur ein Media-Player. Es hostet, bereitstellt oder verteilt keine TV-Sender, Sendungen oder Medieninhalte. Sie sind allein verantwortlich für die von Ihnen hinzugefügten Wiedergabelisten (M3U / Xtream) und dafür, dass Sie legalen Zugang zu deren Inhalten haben. TeTi ist mit keinem Sender, Anbieter oder Inhaltsanbieter verbunden.</string>
+    <string name="disclaimer_accept">Ich verstehe &amp; akzeptiere</string>
+    <string name="privacy_policy_title">Datenschutzerklärung</string>
+    <string name="privacy_policy_url">https://github.com/Suarez1907/TeTi/blob/main/docs/privacy-policy.md</string>
+
+    <string name="player_retry">Erneut versuchen</string>
+    <string name="player_back">Zurück</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_play">Abspielen</string>
+    <string name="player_audio_subtitles">Audio &amp; Untertitel</string>
+    <string name="player_audio_tracks">Audiospuren</string>
+    <string name="player_subtitle_tracks">Untertitel</string>
+    <string name="player_subtitles_off">Aus</string>
+    <string name="player_done">Fertig</string>
+    <string name="player_seek_back_10">10s zurück</string>
+    <string name="player_seek_forward_10">10s vor</string>
+</resources>

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,7 +7,24 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.googleservices)
+    alias(libs.plugins.firebasecrashlytics)
 }
+
+// Single source of truth: gradle.properties (VERSION_NAME / VERSION_CODE).
+// CI may override with -PVERSION_NAME / -PVERSION_CODE derived from the git tag (v1.2.0+).
+val versionProps =
+    Properties().apply {
+        rootProject.file("gradle.properties").inputStream().use { load(it) }
+    }
+val appVersionName: String =
+    (project.findProperty("VERSION_NAME") as String?)
+        ?: versionProps.getProperty("VERSION_NAME") ?: "1.2.0"
+val appVersionCode: Int =
+    (
+        (project.findProperty("VERSION_CODE") as String?)
+            ?: versionProps.getProperty("VERSION_CODE") ?: "120"
+    ).toInt()
 
 android {
     namespace = "com.teti.iptv"
@@ -15,18 +34,19 @@ android {
         applicationId = "com.teti.iptv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -84,5 +104,16 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
+    // Firebase Crashlytics (placeholder google-services.json in repo; CI injects the real one).
+    // CrashReporter is a no-op when Firebase is not initialised, so local builds never crash.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
+
+    // Google Play Billing (Freemium Pro). No ad SDK by design.
+    implementation(libs.billing.ktx)
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -10,19 +10,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -60,13 +60,18 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import com.teti.iptv.R
 import com.teti.iptv.player.TrackInfo
 import com.teti.iptv.ui.theme.DarkRed
 import com.teti.iptv.ui.viewmodel.PlayerViewModel
@@ -81,7 +86,7 @@ fun PlayerScreen(
     contentId: String,
     isLive: Boolean,
     onBack: () -> Unit,
-    viewModel: PlayerViewModel = hiltViewModel()
+    viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val isPlaying by viewModel.isPlaying.collectAsState()
@@ -99,6 +104,22 @@ fun PlayerScreen(
         runCatching { playerFocus.requestFocus() }
     }
 
+    // ExoPlayer lifecycle: pause on ON_STOP (background), resume on ON_START.
+    // Release happens in PlayerViewModel.onCleared() (ON_DESTROY of the owner).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> viewModel.onStart()
+                    Lifecycle.Event.ON_STOP -> viewModel.onStop()
+                    else -> Unit
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     // Tam ekranda yatay moda geç
     DisposableEffect(Unit) {
         val activity = context as? Activity
@@ -114,7 +135,7 @@ fun PlayerScreen(
             url = streamUrl,
             contentId = contentId,
             title = title,
-            isLive = isLive
+            isLive = isLive,
         )
     }
 
@@ -134,54 +155,62 @@ fun PlayerScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .focusRequester(playerFocus)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause, Key.Spacebar -> {
-                        if (!showControls) {
-                            viewModel.togglePlayPause()
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .focusRequester(playerFocus)
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause, Key.Spacebar -> {
+                            if (!showControls) {
+                                viewModel.togglePlayPause()
+                                showControls = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        Key.MediaRewind -> {
+                            if (!isLive) seekBy(-10_000)
                             showControls = true
                             true
-                        } else {
+                        }
+
+                        Key.MediaFastForward -> {
+                            if (!isLive) seekBy(10_000)
+                            showControls = true
+                            true
+                        }
+
+                        Key.DirectionLeft -> {
+                            if (showControls) return@onPreviewKeyEvent false
+                            if (!isLive) seekBy(-10_000)
+                            showControls = true
+                            true
+                        }
+
+                        Key.DirectionRight -> {
+                            if (showControls) return@onPreviewKeyEvent false
+                            if (!isLive) seekBy(10_000)
+                            showControls = true
+                            true
+                        }
+
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            if (showControls) return@onPreviewKeyEvent false
+                            showControls = true
+                            true
+                        }
+
+                        else -> {
                             false
                         }
                     }
-                    Key.MediaRewind -> {
-                        if (!isLive) seekBy(-10_000)
-                        showControls = true
-                        true
-                    }
-                    Key.MediaFastForward -> {
-                        if (!isLive) seekBy(10_000)
-                        showControls = true
-                        true
-                    }
-                    Key.DirectionLeft -> {
-                        if (showControls) return@onPreviewKeyEvent false
-                        if (!isLive) seekBy(-10_000)
-                        showControls = true
-                        true
-                    }
-                    Key.DirectionRight -> {
-                        if (showControls) return@onPreviewKeyEvent false
-                        if (!isLive) seekBy(10_000)
-                        showControls = true
-                        true
-                    }
-                    Key.DirectionUp, Key.DirectionDown -> {
-                        if (showControls) return@onPreviewKeyEvent false
-                        showControls = true
-                        true
-                    }
-                    else -> false
-                }
-            }
-            .focusable()
-            .clickable { showControls = !showControls }
+                }.focusable()
+                .clickable { showControls = !showControls },
     ) {
         AndroidView(
             factory = { ctx ->
@@ -189,47 +218,55 @@ fun PlayerScreen(
                     player = viewModel.getPlayer()
                     useController = false
                     keepScreenOn = true
-                    layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
+                    layoutParams =
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
                 }
             },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         )
 
         // Overlay Kontroller
         if (playbackError != null) {
             Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                        .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(playbackError.orEmpty(), color = Color.White)
                 Spacer(modifier = Modifier.height(12.dp))
                 TextButton(onClick = viewModel::retry) {
-                    Text("Tekrar Dene")
+                    Text(stringResource(R.string.player_retry))
                 }
-                TextButton(onClick = onBack) { Text("Geri") }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.player_back)) }
             }
         } else if (showControls) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 // Üst Bar
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = Color.White)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.player_back),
+                            tint = Color.White,
+                        )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -237,11 +274,15 @@ fun PlayerScreen(
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
 
                     IconButton(onClick = { showTrackDialog = true }) {
-                        Icon(Icons.Default.Subtitles, contentDescription = "Ses ve Altyazı", tint = Color.White)
+                        Icon(
+                            Icons.Default.Subtitles,
+                            contentDescription = stringResource(R.string.player_audio_subtitles),
+                            tint = Color.White,
+                        )
                     }
                 }
 
@@ -249,35 +290,45 @@ fun PlayerScreen(
                 Row(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!isLive) {
                         IconButton(
                             onClick = { seekBy(-10_000) },
-                            modifier = Modifier.size(56.dp)
+                            modifier = Modifier.size(56.dp),
                         ) {
-                            Icon(Icons.Default.Replay10, contentDescription = "10sn Geri", tint = Color.White, modifier = Modifier.size(36.dp))
+                            Icon(
+                                Icons.Default.Replay10,
+                                contentDescription = stringResource(R.string.player_seek_back_10),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp),
+                            )
                         }
                     }
 
                     IconButton(
                         onClick = { viewModel.togglePlayPause() },
-                        modifier = Modifier.size(72.dp)
+                        modifier = Modifier.size(72.dp),
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "Duraklat" else "Oynat",
+                            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
                             tint = Color.White,
-                            modifier = Modifier.size(52.dp)
+                            modifier = Modifier.size(52.dp),
                         )
                     }
 
                     if (!isLive) {
                         IconButton(
                             onClick = { seekBy(10_000) },
-                            modifier = Modifier.size(56.dp)
+                            modifier = Modifier.size(56.dp),
                         ) {
-                            Icon(Icons.Default.Forward10, contentDescription = "10sn İleri", tint = Color.White, modifier = Modifier.size(36.dp))
+                            Icon(
+                                Icons.Default.Forward10,
+                                contentDescription = stringResource(R.string.player_seek_forward_10),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp),
+                            )
                         }
                     }
                 }
@@ -288,14 +339,15 @@ fun PlayerScreen(
                     val dur = duration.coerceAtLeast(1L)
 
                     Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(formatDuration(pos), color = Color.White, fontSize = 12.sp)
                             Text(formatDuration(dur), color = Color.LightGray, fontSize = 12.sp)
@@ -306,11 +358,12 @@ fun PlayerScreen(
                             onValueChange = { frac ->
                                 viewModel.seekTo((frac * dur).toLong())
                             },
-                            colors = SliderDefaults.colors(
-                                thumbColor = DarkRed,
-                                activeTrackColor = DarkRed,
-                                inactiveTrackColor = Color.Gray
-                            )
+                            colors =
+                                SliderDefaults.colors(
+                                    thumbColor = DarkRed,
+                                    activeTrackColor = DarkRed,
+                                    inactiveTrackColor = Color.Gray,
+                                ),
                         )
                     }
                 }
@@ -324,7 +377,7 @@ fun PlayerScreen(
             subtitleTracks = subtitleTracks,
             onSelectAudio = { viewModel.selectAudio(it) },
             onSelectSubtitle = { viewModel.selectSubtitle(it) },
-            onDismiss = { showTrackDialog = false }
+            onDismiss = { showTrackDialog = false },
         )
     }
 }
@@ -335,22 +388,23 @@ fun TrackSelectionDialog(
     subtitleTracks: List<TrackInfo>,
     onSelectAudio: (TrackInfo) -> Unit,
     onSelectSubtitle: (TrackInfo?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ses ve Altyazı Ayarları") },
+        title = { Text(stringResource(R.string.player_audio_subtitles)) },
         text = {
             Column {
-                Text("Ses Parçaları", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(stringResource(R.string.player_audio_tracks), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 audioTracks.forEach { track ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectAudio(track) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectAudio(track) }
+                                .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(track.label, color = if (track.isSelected) DarkRed else Color.White, modifier = Modifier.weight(1f))
                         if (track.isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = DarkRed)
@@ -358,27 +412,41 @@ fun TrackSelectionDialog(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Altyazılar", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(stringResource(R.string.player_subtitle_tracks), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectSubtitle(null) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectSubtitle(null) }
+                            .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Kapalı", color = if (subtitleTracks.none { it.isSelected }) DarkRed else Color.White, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.player_subtitles_off),
+                        color =
+                            if (subtitleTracks.none {
+                                    it.isSelected
+                                }
+                            ) {
+                                DarkRed
+                            } else {
+                                Color.White
+                            },
+                        modifier = Modifier.weight(1f),
+                    )
                     if (subtitleTracks.none { it.isSelected }) Icon(Icons.Default.Check, contentDescription = null, tint = DarkRed)
                 }
 
                 subtitleTracks.forEach { track ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectSubtitle(track) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectSubtitle(track) }
+                                .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(track.label, color = if (track.isSelected) DarkRed else Color.White, modifier = Modifier.weight(1f))
                         if (track.isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = DarkRed)
@@ -387,8 +455,8 @@ fun TrackSelectionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tamam") }
-        }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_done)) }
+        },
     )
 }
 

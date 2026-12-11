@@ -19,18 +19,19 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): TeTiDatabase {
-        return Room.databaseBuilder(
-            context,
-            TeTiDatabase::class.java,
-            "teti_iptv.db"
-        )
-            .fallbackToDestructiveMigration()
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+    ): TeTiDatabase =
+        Room
+            .databaseBuilder(
+                context,
+                TeTiDatabase::class.java,
+                "teti_iptv.db",
+            ).addMigrations(TeTiDatabase.MIGRATION_1_2)
+            .fallbackToDestructiveMigrationOnDowngrade()
             .build()
-    }
 
     @Provides
     fun providePlaylistDao(db: TeTiDatabase): PlaylistDao = db.playlistDao()

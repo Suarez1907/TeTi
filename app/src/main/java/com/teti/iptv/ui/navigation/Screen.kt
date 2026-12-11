@@ -1,6 +1,8 @@
 package com.teti.iptv.ui.navigation
 
-sealed class Screen(val route: String) {
+sealed class Screen(
+    val route: String,
+) {
     data object Main : Screen("main")
 
     data object VodDetail : Screen("vod_detail/{streamId}") {
@@ -11,10 +13,15 @@ sealed class Screen(val route: String) {
         fun createRoute(seriesId: String): String = "series_detail/${NavArgs.encodeId(seriesId)}"
     }
 
+    data object Paywall : Screen("paywall")
+
     data object Player : Screen("player/{payload}") {
-        fun createRoute(url: String, title: String, contentId: String, isLive: Boolean = false): String {
-            return "player/${NavArgs.encodePlayback(url, title, contentId, isLive)}"
-        }
+        fun createRoute(
+            url: String,
+            title: String,
+            contentId: String,
+            isLive: Boolean = false,
+        ): String = "player/${NavArgs.encodePlayback(url, title, contentId, isLive)}"
     }
 
     companion object {

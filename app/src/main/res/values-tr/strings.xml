@@ -1,0 +1,58 @@
+<resources>
+    <string name="app_name">TeTi</string>
+    <string name="tab_live_tv">Canlı</string>
+    <string name="tab_movies">Filmler</string>
+    <string name="tab_series">Diziler</string>
+    <string name="tab_search">Ara</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_subtitle">Profil, oynatıcı ve anahtarlar</string>
+    <string name="settings_playlists">Oynatma listeleri</string>
+    <string name="settings_add_profile">Profil Ekle</string>
+    <string name="settings_sync">Senkronize Et</string>
+    <string name="settings_player">Oynatıcı</string>
+    <string name="settings_buffer_mode">Tampon (buffer) modu</string>
+    <string name="settings_software_decoder">Yazılımsal çözücü</string>
+    <string name="settings_software_decoder_hint">Donanım desteği olmayan ses ve videolar için</string>
+    <string name="settings_rating_services">Puan servisleri</string>
+    <string name="settings_active">Aktif</string>
+    <string name="settings_delete">Sil</string>
+    <string name="settings_pro_title">TeTi Pro</string>
+    <string name="settings_pro_subtitle">Sınırsız playlist, gelişmiş EPG, TMDB zenginleştirme ve yedekleme</string>
+    <string name="settings_pro_button">Pro\'yu Gör</string>
+    <string name="settings_pro_active">Pro aktif</string>
+    <string name="settings_legal_title">Yasal</string>
+    <string name="settings_disclaimer_button">Yasal Uyarı &amp; Gizlilik Politikası</string>
+
+    <string name="paywall_title">TeTi Pro</string>
+    <string name="paywall_subtitle">Reklam yok. Sadece listeleriniz, daha iyi.</string>
+    <string name="paywall_free_title">Ücretsiz</string>
+    <string name="paywall_free_features">1 playlist (Xtream veya M3U)\nTemel Canlı TV, Film ve Dizi\nTemel arama</string>
+    <string name="paywall_pro_title">Pro</string>
+    <string name="paywall_pro_features">Sınırsız playlist\nGelişmiş EPG ayarları ve otomatik senkronizasyon\nTMDB zenginleştirme\nFavori ve ayar yedekleme / geri yükleme\nGelişmiş oynatıcı özellikleri</string>
+    <string name="paywall_yearly">Pro Yıllık — %1$s</string>
+    <string name="paywall_lifetime">Pro Ömür Boyu — %1$s</string>
+    <string name="paywall_restore">Satın Alımları Geri Yükle</string>
+    <string name="paywall_continue_free">Ücretsiz ile Devam Et</string>
+    <string name="paywall_already_pro">Pro bu cihazda aktif. Teşekkürler!</string>
+    <string name="paywall_no_products">Ürünler henüz kullanılamıyor. Lütfen daha sonra tekrar deneyin.</string>
+
+    <string name="disclaimer_title">Yasal Uyarı</string>
+    <string name="disclaimer_body">TeTi yalnızca bir medya oynatıcıdır. Hiçbir TV kanalı, yayın veya medya içeriği barındırmaz, sağlamaz veya dağıtmaz. Eklediğiniz oynatma listelerinden (M3U / Xtream) ve içeriklerine yasal olarak erişme hakkına sahip olduğunuzdan yalnızca siz sorumlusunuz. TeTi hiçbir kanal, yayıncı veya içerik sağlayıcısıyla bağlantılı değildir.</string>
+    <string name="disclaimer_accept">Anlıyorum &amp; Kabul Ediyorum</string>
+    <string name="privacy_policy_title">Gizlilik Politikası</string>
+    <string name="privacy_policy_url">https://github.com/Suarez1907/TeTi/blob/main/docs/privacy-policy.md</string>
+
+    <string name="player_retry">Tekrar Dene</string>
+    <string name="player_back">Geri</string>
+    <string name="player_pause">Duraklat</string>
+    <string name="player_play">Oynat</string>
+    <string name="player_audio_subtitles">Ses ve Altyazı</string>
+    <string name="player_audio_tracks">Ses Parçaları</string>
+    <string name="player_subtitle_tracks">Altyazılar</string>
+    <string name="player_subtitles_off">Kapalı</string>
+    <string name="player_done">Tamam</string>
+    <string name="player_seek_back_10">10sn Geri</string>
+    <string name="player_seek_forward_10">10sn İleri</string>
+</resources>

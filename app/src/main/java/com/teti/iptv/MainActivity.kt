@@ -14,6 +14,7 @@ import androidx.navigation.navArgument
 import com.teti.iptv.ui.navigation.MainShell
 import com.teti.iptv.ui.navigation.NavArgs
 import com.teti.iptv.ui.navigation.Screen
+import com.teti.iptv.ui.screen.PaywallScreen
 import com.teti.iptv.ui.screen.PlayerScreen
 import com.teti.iptv.ui.screen.SeriesDetailScreen
 import com.teti.iptv.ui.screen.VodDetailScreen
@@ -31,15 +32,19 @@ class MainActivity : ComponentActivity() {
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Main.route,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     composable(Screen.Main.route) {
                         MainShell(navController)
                     }
 
+                    composable(Screen.Paywall.route) {
+                        PaywallScreen(onBack = { navController.popBackStack() })
+                    }
+
                     composable(
                         route = Screen.VodDetail.route,
-                        arguments = listOf(navArgument("streamId") { type = NavType.StringType })
+                        arguments = listOf(navArgument("streamId") { type = NavType.StringType }),
                     ) { entry ->
                         val streamId = entry.arguments?.getString("streamId").orEmpty()
                         VodDetailScreen(
@@ -48,15 +53,15 @@ class MainActivity : ComponentActivity() {
                             onPlay = { url, title ->
                                 val id = NavArgs.decodeId(streamId)
                                 navController.navigate(
-                                    Screen.Player.createRoute(url, title, id, isLive = false)
+                                    Screen.Player.createRoute(url, title, id, isLive = false),
                                 ) { launchSingleTop = true }
-                            }
+                            },
                         )
                     }
 
                     composable(
                         route = Screen.SeriesDetail.route,
-                        arguments = listOf(navArgument("seriesId") { type = NavType.StringType })
+                        arguments = listOf(navArgument("seriesId") { type = NavType.StringType }),
                     ) { entry ->
                         val seriesId = entry.arguments?.getString("seriesId").orEmpty()
                         SeriesDetailScreen(
@@ -64,15 +69,15 @@ class MainActivity : ComponentActivity() {
                             onBack = { navController.popBackStack() },
                             onPlayEpisode = { url, title, contentId ->
                                 navController.navigate(
-                                    Screen.Player.createRoute(url, title, contentId, isLive = false)
+                                    Screen.Player.createRoute(url, title, contentId, isLive = false),
                                 ) { launchSingleTop = true }
-                            }
+                            },
                         )
                     }
 
                     composable(
                         route = Screen.Player.route,
-                        arguments = listOf(navArgument("payload") { type = NavType.StringType })
+                        arguments = listOf(navArgument("payload") { type = NavType.StringType }),
                     ) { entry ->
                         val request = NavArgs.decodePlayback(entry.arguments?.getString("payload").orEmpty())
                         PlayerScreen(
@@ -80,7 +85,7 @@ class MainActivity : ComponentActivity() {
                             title = request?.title ?: "Oynatıcı",
                             contentId = request?.contentId.orEmpty(),
                             isLive = request?.isLive == true,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
                         )
                     }
                 }
