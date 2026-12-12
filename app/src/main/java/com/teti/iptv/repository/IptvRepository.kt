@@ -13,6 +13,7 @@ import com.teti.iptv.data.local.TeTiDatabase
 import com.teti.iptv.data.local.dao.ChannelDao
 import com.teti.iptv.data.local.dao.EpgDao
 import com.teti.iptv.data.local.dao.PlaylistDao
+import com.teti.iptv.data.local.dao.RecentLiveChannelRow
 import com.teti.iptv.data.local.dao.SeriesDao
 import com.teti.iptv.data.local.dao.VodDao
 import com.teti.iptv.data.local.dao.WatchHistoryDao
@@ -252,6 +253,12 @@ class IptvRepository
 
         // --- İZLEME GEÇMİŞİ ---
         fun getRecentHistory(profileId: Long): Flow<List<WatchHistoryEntity>> = watchHistoryDao.getRecentHistory(profileId)
+
+        /** Most recently watched live channels (de-duplicated, newest first, max [limit]). */
+        fun getRecentLiveChannels(
+            profileId: Long,
+            limit: Int = 10,
+        ): Flow<List<RecentLiveChannelRow>> = watchHistoryDao.getRecentLiveChannels(profileId, limit)
 
         suspend fun getWatchPosition(contentId: String): Long = watchHistoryDao.getPosition(contentId) ?: 0L
 
