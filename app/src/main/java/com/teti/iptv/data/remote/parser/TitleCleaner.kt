@@ -16,26 +16,40 @@ object TitleCleaner {
         var text = rawTitle.trim()
 
         // 1. Strip country/group prefixes like "[TR] ", "(TR) ", "TR - "
-        text = text.replace(PREFIX_REGEX, "")
+        //    (loop so stacked prefixes such as "[TR] [HD] " are all removed)
+        while (text.isNotBlank()) {
+            val stripped = text.replace(PREFIX_REGEX, "")
+            if (stripped == text) break
+            text = stripped
+        }
 
-        // 2. Extract year if present
-        val yearMatch = YEAR_REGEX.find(text)
-        val year = yearMatch?.groupValues?.get(1)?.toIntOrNull()
-
-        // 3. Remove quality and codec tags
+        // 2. Remove quality and codec tags BEFORE locating the year.
+        //    Removing tags shortens the text, so a year range computed
+        //    before this step would point at the wrong characters.
         text = text.replace(QUALITY_TAGS_REGEX, " ")
 
-        // 4. If year was found, truncate or clean it from title
-        if (yearMatch != null) {
+        // 3. Extract the year from the current (already shortened) text,
+        //    so yearMatch.range is valid for this exact string.
+        val yearMatch = YEAR_REGEX.find(text)
+        val year = yearMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+
+        // 4. Remove the year using the up-to-date range (guarded).
+        if (yearMatch != null &&
+            yearMatch.range.first >= 0 &&
+            yearMatch.range.last < text.length
+        ) {
             text = text.removeRange(yearMatch.range)
         }
 
-        // 5. Clean punctuation and excess spaces
+        // 5. Clean punctuation and excess spaces, including any
+        //    trailing separators left behind by the removals above.
         text = text.replace(CLEANUP_CHARS_REGEX, " ")
+        text = text.replace(MULTI_SPACE_REGEX, " ").trim()
+        text = text.trimEnd(' ', '-', '–', '—', ':', '|').trim()
         text = text.replace(MULTI_SPACE_REGEX, " ").trim()
 
         return CleanedTitle(
-            title = text.ifBlank { rawTitle.trim() },
+            title = text,
             year = year
         )
     }
