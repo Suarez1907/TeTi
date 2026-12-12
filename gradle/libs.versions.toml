@@ -24,6 +24,7 @@ firebaseBom = "33.7.0"
 billing = "7.1.1"
 coroutinesTest = "1.9.0"
 mockk = "1.13.13"
+robolectric = "4.14.1"
 composeUiTest = "1.7.6"
 securityCrypto = "1.1.0-alpha06"
 androidxTestExtJunit = "1.2.1"
@@ -75,6 +76,7 @@ firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashly
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "composeUiTest" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest", version.ref = "composeUiTest" }
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
