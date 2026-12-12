@@ -6,6 +6,7 @@ on:
     tags: [ "v*" ]
   pull_request:
     branches: [ "main" ]
+    types: [opened, synchronize, reopened, ready_for_review]
   release:
     types: [published]
   workflow_dispatch:
@@ -20,6 +21,8 @@ permissions:
 
 jobs:
   build:
+    # Tessera VPS taslak PR'ı yerelde doğruladıysa ağır işi atla; hazır olunca çalışır.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft || !contains(github.event.pull_request.body, '<!-- tessera:local-verified -->') }}
     runs-on: ubuntu-latest
 
     steps:
