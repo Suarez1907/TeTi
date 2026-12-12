@@ -2,13 +2,17 @@ package com.teti.iptv.data.remote.parser
 
 data class CleanedTitle(
     val title: String,
-    val year: Int?
+    val year: Int?,
 )
 
 object TitleCleaner {
     private val PREFIX_REGEX = """^(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[:|\-–—])\s*""".toRegex(RegexOption.IGNORE_CASE)
     private val YEAR_REGEX = """[\(\[\s]((?:19|20)\d{2})[\)\]\s]?""".toRegex()
-    private val QUALITY_TAGS_REGEX = """\b(4K|UHD|FHD|HD|SD|1080p|720p|2160p|HEVC|H\.?265|H\.?264|x264|x265|HDR10?\+?|DV|WEB-?DL|BluRay|DUBLAJ|ALTYAZI|DUAL|MULTI|TR|EN|VIP|RAW)\b""".toRegex(RegexOption.IGNORE_CASE)
+    private val QUALITY_TAGS_REGEX =
+        """\b(4K|UHD|FHD|HD|SD|1080p|720p|2160p|HEVC|H\.?265|H\.?264|x264|x265|HDR10?\+?|DV|WEB-?DL|BluRay|DUBLAJ|ALTYAZI|DUAL|MULTI|TR|EN|VIP|RAW)\b"""
+            .toRegex(
+                RegexOption.IGNORE_CASE,
+            )
     private val CLEANUP_CHARS_REGEX = """[\[\]\(\)\{\}\|]""".toRegex()
     private val MULTI_SPACE_REGEX = """\s+""".toRegex()
 
@@ -50,7 +54,7 @@ object TitleCleaner {
 
         return CleanedTitle(
             title = text,
-            year = year
+            year = year,
         )
     }
 }
