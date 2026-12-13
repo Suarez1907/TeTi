@@ -1,33 +1,30 @@
 package com.teti.iptv.ui.navigation
 
+import com.teti.iptv.repository.PlaybackKind
+import com.teti.iptv.repository.PlaybackTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavArgsTest {
     @Test
-    fun playbackRoundTripKeepsReservedCharactersOutOfTheRoute() {
-        val url = "http://cdn.example/live/user/a+b c/play.m3u8?token=a&b=c%20#frag"
-        val title = "100% Ölçü & Şov / Sezon"
-        val contentId = "series/42_1"
-        val encoded = NavArgs.encodePlayback(url, title, contentId, true)
+    fun playbackRoundTripCarriesNoUrlAndNoReservedCharacters() {
+        val target = PlaybackTarget(PlaybackKind.CATCHUP, "7_series/42_1", "100% Ölçü & Şov / Sezon", "1767225600000:1767229200000")
+        val encoded = NavArgs.encodePlayback(target)
+        listOf("/", "?", "&", "%", " ", "+").forEach { assertFalse(it, encoded.contains(it)) }
+        assertEquals(target, NavArgs.decodePlayback(encoded))
+    }
 
-        assertFalse(encoded.contains("/"))
-        assertFalse(encoded.contains("?"))
-        assertFalse(encoded.contains("&"))
-        assertFalse(encoded.contains("%"))
-        assertFalse(encoded.contains(" "))
-        assertFalse(encoded.contains("+"))
-
-        val decoded = NavArgs.decodePlayback(encoded)
-        assertNotNull(decoded)
-        assertEquals(url, decoded!!.url)
-        assertEquals(title, decoded.title)
-        assertEquals(contentId, decoded.contentId)
+    @Test
+    fun playerRouteHoldsOnlyKindIdAndTitle() {
+        val route = Screen.Player.createRoute(PlaybackTarget(PlaybackKind.LIVE, "3_99", "Kanal"))
+        assertTrue(route.startsWith("player/"))
+        val decoded = NavArgs.decodePlayback(route.removePrefix("player/"))!!
+        assertEquals(PlaybackKind.LIVE, decoded.kind)
         assertTrue(decoded.isLive)
+        assertEquals("3_99", decoded.contentId)
     }
 
     @Test
@@ -37,18 +34,12 @@ class NavArgsTest {
         assertEquals(id, NavArgs.decodeId(encoded))
         assertEquals("vod_detail/$encoded", Screen.VodDetail.createRoute(id))
         assertEquals("series_detail/$encoded", Screen.SeriesDetail.createRoute(id))
-        val route = Screen.Player.createRoute("http://x/a?b=1", "Ad", id, false)
-        assertTrue(route.startsWith("player/"))
-        assertFalse(route.contains("?"))
-        val payload = route.removePrefix("player/")
-        val request = NavArgs.decodePlayback(payload)
-        assertEquals("http://x/a?b=1", request?.url)
-        assertEquals(false, request?.isLive)
     }
 
     @Test
     fun corruptPayloadDoesNotThrow() {
         assertNull(NavArgs.decodePlayback("@@@"))
+        assertNull(NavArgs.decodePlayback(""))
     }
 
     @Test

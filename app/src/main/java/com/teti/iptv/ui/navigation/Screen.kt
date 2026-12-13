@@ -15,13 +15,10 @@ sealed class Screen(
 
     data object Paywall : Screen("paywall")
 
+    data object Guide : Screen("guide")
+
     data object Player : Screen("player/{payload}") {
-        fun createRoute(
-            url: String,
-            title: String,
-            contentId: String,
-            isLive: Boolean = false,
-        ): String = "player/${NavArgs.encodePlayback(url, title, contentId, isLive)}"
+        fun createRoute(target: com.teti.iptv.repository.PlaybackTarget): String = "player/${NavArgs.encodePlayback(target)}"
     }
 
     companion object {

@@ -29,7 +29,7 @@ object DatabaseModule {
                 context,
                 TeTiDatabase::class.java,
                 "teti_iptv.db",
-            ).addMigrations(TeTiDatabase.MIGRATION_1_2)
+            ).addMigrations(TeTiDatabase.MIGRATION_1_2, com.teti.iptv.data.local.Migration2To3)
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
 
@@ -50,4 +50,7 @@ object DatabaseModule {
 
     @Provides
     fun provideWatchHistoryDao(db: TeTiDatabase): WatchHistoryDao = db.watchHistoryDao()
+
+    @Provides
+    fun provideEpisodeDao(db: TeTiDatabase): com.teti.iptv.data.local.dao.EpisodeDao = db.episodeDao()
 }

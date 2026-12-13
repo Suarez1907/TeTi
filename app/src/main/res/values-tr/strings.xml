@@ -19,7 +19,7 @@
     <string name="settings_active">Aktif</string>
     <string name="settings_delete">Sil</string>
     <string name="settings_pro_title">TeTi Pro</string>
-    <string name="settings_pro_subtitle">Sınırsız playlist, gelişmiş EPG, TMDB zenginleştirme ve yedekleme</string>
+    <string name="settings_pro_subtitle">Sınırsız liste, otomatik senkron, 7 günlük rehber, geriye dönük izleme, TMDB bilgileri ve yedekleme</string>
     <string name="settings_pro_button">Pro\'yu Gör</string>
     <string name="settings_pro_active">Pro aktif</string>
     <string name="settings_legal_title">Yasal</string>
@@ -28,9 +28,9 @@
     <string name="paywall_title">TeTi Pro</string>
     <string name="paywall_subtitle">Reklam yok. Sadece listeleriniz, daha iyi.</string>
     <string name="paywall_free_title">Ücretsiz</string>
-    <string name="paywall_free_features">1 playlist (Xtream veya M3U)\nTemel Canlı TV, Film ve Dizi\nTemel arama</string>
+    <string name="paywall_free_features">1 liste (Xtream, M3U bağlantısı veya dosya)\nCanlı TV, Filmler ve Diziler\nŞimdi/sonra program bilgisi\nHızlı arama, favoriler, ebeveyn kilidi</string>
     <string name="paywall_pro_title">Pro</string>
-    <string name="paywall_pro_features">Sınırsız playlist\nGelişmiş EPG ayarları ve otomatik senkronizasyon\nTMDB zenginleştirme\nFavori ve ayar yedekleme / geri yükleme\nGelişmiş oynatıcı özellikleri</string>
+    <string name="paywall_pro_features">Sınırsız liste\nArka planda otomatik senkron (12 veya 24 saat)\nHatırlatıcılı 7 günlük ızgara TV rehberi\nGeriye dönük izleme (baştan izle) ve resim içinde resim\nTMDB afiş, özet ve oyuncu bilgisi\nDosyaya yedekleme ve geri yükleme</string>
     <string name="paywall_yearly">Pro Yıllık — %1$s</string>
     <string name="paywall_lifetime">Pro Ömür Boyu — %1$s</string>
     <string name="paywall_restore">Satın Alımları Geri Yükle</string>
@@ -55,4 +55,7 @@
     <string name="player_done">Tamam</string>
     <string name="player_seek_back_10">10sn Geri</string>
     <string name="player_seek_forward_10">10sn İleri</string>
+    <string name="paywall_status_pending">Ödeme bekleniyor. Google Play onaylayınca Pro açılacak.</string>
+    <string name="paywall_status_cancelled">Satın alma iptal edildi.</string>
+    <string name="paywall_status_failed">Satın alma başarısız (kod %1$d). Lütfen tekrar deneyin.</string>
 </resources>

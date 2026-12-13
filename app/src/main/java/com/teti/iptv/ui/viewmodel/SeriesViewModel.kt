@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.teti.iptv.core.error.UserMessages
 import javax.inject.Inject
 
 data class SeriesQuery(
@@ -35,6 +36,7 @@ data class SeriesQuery(
 @HiltViewModel
 class SeriesViewModel @Inject constructor(
     private val repository: IptvRepository,
+    private val syncRepository: com.teti.iptv.repository.SyncRepository,
     private val ratingRepository: RatingRepository,
     private val preferences: AppPreferences
 ) : ViewModel() {
@@ -53,6 +55,13 @@ class SeriesViewModel @Inject constructor(
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _syncError = MutableStateFlow<String?>(null)
+    val syncError: StateFlow<String?> = _syncError.asStateFlow()
+
+    fun dismissSyncError() {
+        _syncError.value = null
+    }
 
     val categories: StateFlow<List<String>> = activeProfile.flatMapLatest { profile ->
         if (profile != null) repository.getSeriesCategories(profile.id) else emptyFlow()
@@ -100,8 +109,14 @@ class SeriesViewModel @Inject constructor(
         if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
+            _syncError.value = null
             try {
-                repository.syncProfile(profile.id)
+                syncRepository.syncProfile(profile.id)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Senkron hatası uygulamayı çökertmez; ekranda gösterilir, eski liste korunur.
+                _syncError.value = UserMessages.sync(e)
             } finally {
                 _isRefreshing.value = false
             }

@@ -36,9 +36,14 @@ object NetworkModule {
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header("User-Agent", preferences.userAgent.value)
-                    .build()
+                // Profil/kanal özel User-Agent verdiyse ona dokunma; yoksa genel ayarı kullan.
+                val original = chain.request()
+                val request =
+                    if (original.header("User-Agent") != null) {
+                        original
+                    } else {
+                        original.newBuilder().header("User-Agent", preferences.userAgent.value).build()
+                    }
                 chain.proceed(request)
             }
             .build()

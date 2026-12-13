@@ -17,3 +17,14 @@ val DarkSurface = TeTiSurface
 val DarkBackground = TeTiInk
 val DarkSurfaceVariant = TeTiSurfaceHigh
 val DarkGold = TeTiGold
+
+// Oynatıcı katmanları ve rehber için ek adlar (mevcut paletten türetilir).
+val TeTiBlack = TeTiInk
+val TeTiGlass = TeTiSurface
+val TeTiGlassHigh = TeTiSurfaceHigh
+val TeTiBorder = Color(0xFF2E3343)
+val TeTiWhite = Color(0xFFFFFFFF)
+val TeTiOnWhite = TeTiInk
+val TeTiRed = Color(0xFFE50914)
+val TeTiFaint = Color(0xFF6E6A63)
+val TeTiScrim = Color(0xCC07080C)

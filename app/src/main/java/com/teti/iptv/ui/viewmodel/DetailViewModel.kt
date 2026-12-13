@@ -1,6 +1,5 @@
 package com.teti.iptv.ui.viewmodel
 
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.teti.iptv.data.local.entity.SeriesEntity
@@ -12,6 +11,12 @@ import com.teti.iptv.domain.model.XtreamSeason
 import com.teti.iptv.domain.model.XtreamSeriesInfoResponse
 import com.teti.iptv.repository.IptvRepository
 import com.teti.iptv.repository.RatingRepository
+import com.teti.iptv.repository.ProfileRepository
+import com.teti.iptv.repository.PlaybackKind
+import com.teti.iptv.repository.PlaybackTarget
+import com.teti.iptv.billing.EntitlementRepository
+import com.teti.iptv.billing.FeatureGate
+import com.teti.iptv.billing.ProFeature
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,8 +27,14 @@ import javax.inject.Inject
 @HiltViewModel
 class DetailViewModel @Inject constructor(
     private val repository: IptvRepository,
-    private val ratingRepository: RatingRepository
+    private val ratingRepository: RatingRepository,
+    private val profileRepository: ProfileRepository,
+    private val entitlementRepository: EntitlementRepository,
 ) : ViewModel() {
+
+    /** TMDB zenginleştirme Pro özelliğidir. */
+    private fun tmdbAllowed(): Boolean =
+        FeatureGate.isAllowed(ProFeature.TMDB_ENRICHMENT, entitlementRepository.current().isActive())
 
     enum class DetailStatus { Loading, Ready, Missing }
 
@@ -44,7 +55,6 @@ class DetailViewModel @Inject constructor(
 
     private val _selectedSeasonNumber = MutableStateFlow<Int>(1)
     val selectedSeasonNumber: StateFlow<Int> = _selectedSeasonNumber.asStateFlow()
-    private var seriesProfile: PlaylistProfileEntity? = null
 
     fun loadVod(streamId: String) {
         viewModelScope.launch {
@@ -52,7 +62,7 @@ class DetailViewModel @Inject constructor(
             val item = repository.getVodById(streamId)
             _vod.value = item
             _vodStatus.value = if (item == null) DetailStatus.Missing else DetailStatus.Ready
-            if (item != null && item.imdbRating == null) {
+            if (item != null && item.imdbRating == null && tmdbAllowed()) {
                 ratingRepository.enrichVodRating(item.streamId, item.title)
                 _vod.value = repository.getVodById(streamId)
             }
@@ -66,13 +76,12 @@ class DetailViewModel @Inject constructor(
             _series.value = item
             _seriesStatus.value = if (item == null) DetailStatus.Missing else DetailStatus.Ready
             if (item != null) {
-                if (item.imdbRating == null) {
+                if (item.imdbRating == null && tmdbAllowed()) {
                     ratingRepository.enrichSeriesRating(item.seriesId, item.title)
                     _series.value = repository.getSeriesById(seriesId)
                 }
-                val activeProfile = repository.getActiveProfileOnce()
+                val activeProfile = profileRepository.getProfile(item.profileId)
                 if (activeProfile != null) {
-                    seriesProfile = activeProfile
                     val info = repository.getSeriesInfo(activeProfile, seriesId)
                     _seriesInfo.value = info
                     val firstSeason = info?.seasons?.firstOrNull()?.seasonNumber ?: 1
@@ -91,15 +100,21 @@ class DetailViewModel @Inject constructor(
         return info.episodes?.get(seasonNumber.toString()) ?: emptyList()
     }
 
-    fun getEpisodeStreamUrl(episode: XtreamEpisode): String? {
-        val profile = seriesProfile ?: return null
-        val username = profile.username ?: return null
-        val password = profile.password ?: return null
-        if (profile.type != PlaylistType.XTREAM) return null
-        val extension = episode.containerExtension
-            .trim()
-            .removePrefix(".")
-            .ifBlank { "mp4" }
-        return "${profile.serverUrl.trimEnd('/')}/series/${Uri.encode(username)}/${Uri.encode(password)}/${episode.id}.$extension"
+    /**
+     * Bölüm oynatma hedefi (adres değil). M3U bölümlerinin kimliği zaten tekildir; Xtream
+     * bölümü "{diziId}_{bölümId}" ve dosya uzantısıyla çözülür.
+     */
+    fun episodeTarget(
+        seriesId: String,
+        seriesTitle: String,
+        season: Int,
+        episode: XtreamEpisode,
+    ): PlaybackTarget {
+        val title = "$seriesTitle S${season}B${episode.episodeNum}"
+        return if (episode.id.contains("_m3ue_")) {
+            PlaybackTarget(PlaybackKind.EPISODE, episode.id, title)
+        } else {
+            PlaybackTarget(PlaybackKind.EPISODE, "${seriesId}_${episode.id}", title, episode.containerExtension)
+        }
     }
 }

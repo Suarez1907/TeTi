@@ -40,6 +40,8 @@ import com.teti.iptv.data.local.AppPreferences
 import com.teti.iptv.data.local.entity.ChannelEntity
 import com.teti.iptv.data.local.entity.SeriesEntity
 import com.teti.iptv.data.local.entity.VodEntity
+import com.teti.iptv.repository.PlaybackKind
+import com.teti.iptv.repository.PlaybackTarget
 import com.teti.iptv.ui.device.rememberDeviceProfile
 import com.teti.iptv.ui.screen.DisclaimerDialog
 import com.teti.iptv.ui.screen.LiveTvScreen
@@ -85,6 +87,16 @@ fun MainShell(navController: NavHostController) {
                 showDisclaimer = false
             },
         )
+    }
+    // "Son kanaldan aç": uygulama açılışında bir kez, son izlenen canlı kanalı başlat.
+    var resumed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!resumed && preferences.resumeLastChannel.value && disclaimerAccepted) {
+            resumed = true
+            preferences.lastChannelId?.let { id ->
+                navController.navigate(Screen.Player.createRoute(PlaybackTarget(PlaybackKind.LIVE, id, ""))) { launchSingleTop = true }
+            }
+        }
     }
     val pagerState = rememberPagerState(pageCount = { Screen.TAB_COUNT })
     val scope = rememberCoroutineScope()
@@ -165,7 +177,10 @@ fun MainShell(navController: NavHostController) {
             ) { page ->
                 when (page) {
                     Screen.TAB_LIVE -> {
-                        LiveTvScreen(onPlayChannel = { navController.openPlayer(it) })
+                        LiveTvScreen(
+                            onPlayChannel = { navController.openPlayer(it) },
+                            onOpenGuide = { navController.navigate(Screen.Guide.route) { launchSingleTop = true } },
+                        )
                     }
 
                     Screen.TAB_VOD -> {
@@ -202,25 +217,11 @@ fun MainShell(navController: NavHostController) {
 }
 
 private fun NavHostController.openPlayer(channel: ChannelEntity) {
-    navigate(
-        Screen.Player.createRoute(
-            url = channel.streamUrl,
-            title = channel.name,
-            contentId = channel.streamId,
-            isLive = true,
-        ),
-    ) { launchSingleTop = true }
+    navigate(Screen.Player.createRoute(PlaybackTarget(PlaybackKind.LIVE, channel.streamId, channel.name))) { launchSingleTop = true }
 }
 
 private fun NavHostController.openMovie(movie: VodEntity) {
-    navigate(
-        Screen.Player.createRoute(
-            url = movie.streamUrl,
-            title = movie.title,
-            contentId = movie.streamId,
-            isLive = false,
-        ),
-    ) { launchSingleTop = true }
+    navigate(Screen.Player.createRoute(PlaybackTarget(PlaybackKind.MOVIE, movie.streamId, movie.title))) { launchSingleTop = true }
 }
 
 private fun NavHostController.openVod(movie: VodEntity) {

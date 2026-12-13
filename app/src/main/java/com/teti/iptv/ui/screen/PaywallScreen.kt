@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import com.android.billingclient.api.ProductDetails
 import com.teti.iptv.R
 import com.teti.iptv.billing.BillingManager
 import com.teti.iptv.billing.EntitlementRepository
+import com.teti.iptv.billing.PurchaseStatus
 import com.teti.iptv.ui.components.ScreenHeading
 import com.teti.iptv.ui.theme.DarkRed
 import com.teti.iptv.ui.theme.TeTiAmberDeep
@@ -51,8 +51,7 @@ fun PaywallScreen(
     val activity = context as? Activity
     val products by viewModel.billingManager.productDetails.collectAsState()
     val isPro by viewModel.isPro.collectAsState()
-
-    LaunchedEffect(Unit) { viewModel.billingManager.startConnection() }
+    val status by viewModel.purchaseStatus.collectAsState()
 
     PaywallContent(
         isPro = isPro,
@@ -66,8 +65,19 @@ fun PaywallScreen(
         },
         onRestore = { viewModel.restore() },
         onBack = onBack,
+        statusText = purchaseStatusText(status),
     )
 }
+
+@Composable
+private fun purchaseStatusText(status: PurchaseStatus): String? =
+    when (status) {
+        PurchaseStatus.Idle -> null
+        PurchaseStatus.Pending -> stringResource(R.string.paywall_status_pending)
+        PurchaseStatus.Cancelled -> stringResource(R.string.paywall_status_cancelled)
+        PurchaseStatus.Completed -> stringResource(R.string.paywall_already_pro)
+        is PurchaseStatus.Failed -> stringResource(R.string.paywall_status_failed, status.responseCode)
+    }
 
 /**
  * Stateless paywall body, split out so Compose UI tests can drive it with
@@ -80,6 +90,7 @@ fun PaywallContent(
     onPurchase: (ProductDetails) -> Unit,
     onRestore: () -> Unit,
     onBack: () -> Unit,
+    statusText: String? = null,
 ) {
     Column(
         modifier =
@@ -125,6 +136,15 @@ fun PaywallContent(
         )
 
         Spacer(Modifier.height(24.dp))
+
+        statusText?.let {
+            Text(
+                text = it,
+                color = TeTiText,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
 
         if (isPro) {
             Text(

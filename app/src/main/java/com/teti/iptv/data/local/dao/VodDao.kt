@@ -37,8 +37,20 @@ interface VodDao {
     @RawQuery(observedEntities = [VodEntity::class])
     fun getVodPagingRaw(query: SupportSQLiteQuery): PagingSource<Int, VodEntity>
 
-    @Query("SELECT * FROM vod_movies WHERE profileId = :profileId AND (title LIKE '%' || :query || '%' OR categoryName LIKE '%' || :query || '%') LIMIT 100")
-    fun searchVod(profileId: Long, query: String): Flow<List<VodEntity>>
+    @Query(
+        """
+        SELECT vod_movies.* FROM vod_movies JOIN vod_fts ON vod_movies.rowid = vod_fts.rowid
+        WHERE vod_fts MATCH :match AND vod_movies.profileId = :profileId
+        LIMIT 100
+        """,
+    )
+    fun searchVodFts(profileId: Long, match: String): Flow<List<VodEntity>>
+
+    @Query("SELECT * FROM vod_movies WHERE profileId = :profileId AND searchKey LIKE '%' || :key || '%' LIMIT 100")
+    fun searchVodLike(profileId: Long, key: String): Flow<List<VodEntity>>
+
+    @Query("SELECT * FROM vod_movies WHERE profileId = :profileId AND searchKey LIKE '%' || :prefix || '%' LIMIT 800")
+    suspend fun fuzzyCandidates(profileId: Long, prefix: String): List<VodEntity>
 
     @Query("SELECT * FROM vod_movies WHERE streamId = :streamId LIMIT 1")
     suspend fun getById(streamId: String): VodEntity?
@@ -53,7 +65,7 @@ interface VodDao {
     suspend fun setFavorite(streamId: String, isFavorite: Boolean)
 
     @Query("UPDATE vod_movies SET imdbRating = :rating WHERE streamId = :streamId")
-    suspend fun updateRating(streamId: String, rating: Float)
+    suspend fun updateRating(streamId: String, rating: Float?)
 
     @Query("SELECT streamId FROM vod_movies WHERE profileId = :profileId AND isFavorite = 1")
     suspend fun getFavoriteIds(profileId: Long): List<String>
@@ -64,9 +76,4 @@ interface VodDao {
     @Query("DELETE FROM vod_movies WHERE profileId = :profileId")
     suspend fun deleteByProfile(profileId: Long)
 
-    @Transaction
-    suspend fun replaceByProfile(profileId: Long, vodList: List<VodEntity>) {
-        deleteByProfile(profileId)
-        insertAll(vodList)
-    }
 }

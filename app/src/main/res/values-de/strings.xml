@@ -19,7 +19,7 @@
     <string name="settings_active">Aktiv</string>
     <string name="settings_delete">Löschen</string>
     <string name="settings_pro_title">TeTi Pro</string>
-    <string name="settings_pro_subtitle">Unbegrenzte Playlists, erweiterte EPG, TMDB-Anreicherung und Backup</string>
+    <string name="settings_pro_subtitle">Unbegrenzte Playlists, Auto-Sync, 7-Tage-TV-Guide, Catch-up, TMDB-Details und Backup</string>
     <string name="settings_pro_button">Pro ansehen</string>
     <string name="settings_pro_active">Pro ist aktiv</string>
     <string name="settings_legal_title">Rechtliches</string>
@@ -28,9 +28,9 @@
     <string name="paywall_title">TeTi Pro</string>
     <string name="paywall_subtitle">Keine Werbung. Nur Ihre Playlists, besser.</string>
     <string name="paywall_free_title">Kostenlos</string>
-    <string name="paywall_free_features">1 Playlist (Xtream oder M3U)\nBasis Live-TV, Filme und Serien\nBasis-Suche</string>
+    <string name="paywall_free_features">1 Playlist (Xtream, M3U-Link oder Datei)\nLive-TV, Filme und Serien\nJetzt/Danach-Programminfo\nSchnelle Suche, Favoriten, Kindersicherung</string>
     <string name="paywall_pro_title">Pro</string>
-    <string name="paywall_pro_features">Unbegrenzte Playlists\nErweiterte EPG-Einstellungen und automatische Synchronisierung\nTMDB-Anreicherung\nBackup &amp; Wiederherstellung von Favoriten und Einstellungen\nErweiterte Player-Funktionen</string>
+    <string name="paywall_pro_features">Unbegrenzte Playlists\nAutomatische Synchronisierung im Hintergrund (12 oder 24 h)\n7-Tage-Raster-TV-Guide mit Erinnerungen\nCatch-up (von Anfang an) und Bild-im-Bild\nTMDB-Poster, Handlung und Besetzung\nSicherung und Wiederherstellung in eine Datei</string>
     <string name="paywall_yearly">Pro Jährlich — %1$s</string>
     <string name="paywall_lifetime">Pro Lebenslang — %1$s</string>
     <string name="paywall_restore">Käufe wiederherstellen</string>
@@ -55,4 +55,7 @@
     <string name="player_done">Fertig</string>
     <string name="player_seek_back_10">10s zurück</string>
     <string name="player_seek_forward_10">10s vor</string>
+    <string name="paywall_status_pending">Zahlung ausstehend. Pro wird aktiviert, sobald Google Play sie bestätigt.</string>
+    <string name="paywall_status_cancelled">Kauf abgebrochen.</string>
+    <string name="paywall_status_failed">Kauf fehlgeschlagen (Code %1$d). Bitte erneut versuchen.</string>
 </resources>

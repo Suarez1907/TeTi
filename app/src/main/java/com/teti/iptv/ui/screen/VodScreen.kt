@@ -50,6 +50,7 @@ import com.teti.iptv.domain.catalog.CatalogSort
 import com.teti.iptv.ui.components.CatalogControlBar
 import com.teti.iptv.ui.components.CategoryChipsRow
 import com.teti.iptv.ui.components.EmptyHint
+import com.teti.iptv.ui.components.SyncErrorBanner
 import com.teti.iptv.ui.components.PosterCard
 import com.teti.iptv.ui.components.RatingBadge
 import com.teti.iptv.ui.components.ScreenHeading
@@ -77,6 +78,7 @@ fun VodScreen(
     val selectedYear by viewModel.selectedYear.collectAsState()
     val sort by viewModel.sort.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val syncError by viewModel.syncError.collectAsState()
     val topRated by viewModel.topRated.collectAsState()
     val recentlyAdded by viewModel.recentlyAdded.collectAsState()
     val vodPaging = viewModel.vodPaging.collectAsLazyPagingItems()
@@ -115,6 +117,11 @@ fun VodScreen(
             )
         }
 
+        SyncErrorBanner(
+            message = syncError,
+            onRetry = viewModel::refresh,
+            onDismiss = viewModel::dismissSyncError,
+        )
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = viewModel::refresh,
