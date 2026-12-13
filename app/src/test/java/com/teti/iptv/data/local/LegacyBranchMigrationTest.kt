@@ -89,7 +89,7 @@ class LegacyBranchMigrationTest {
 
     @Test
     fun opensDatabaseFromRelease120KeepingUserData() =
-        runBlocking {
+        runBlocking<Unit> {
             createV120Database()
             val db = open()
             try {
@@ -133,7 +133,7 @@ class LegacyBranchMigrationTest {
 
     @Test
     fun release130DatabaseIsKeptAsIs() =
-        runBlocking {
+        runBlocking<Unit> {
             val schema = Json.parseToJsonElement(File("schemas/com.teti.iptv.data.local.TeTiDatabase/3.json").readText())
             val database = schema.jsonObject["database"]!!.jsonObject
             val file = context.getDatabasePath(name).apply { parentFile?.mkdirs() }

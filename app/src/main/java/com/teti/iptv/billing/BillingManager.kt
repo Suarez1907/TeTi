@@ -19,6 +19,7 @@ import com.android.billingclient.api.queryPurchasesAsync
 import com.teti.iptv.core.crash.CrashReporter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +63,12 @@ class BillingManager
         private val entitlementRepository: EntitlementRepository,
         private val crashReporter: CrashReporter,
     ) : PurchasesUpdatedListener {
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        // Faturalamadaki beklenmedik bir hata uygulamayı asla kapatmamalı: kaydedilir, yutulur.
+        private val scope =
+            CoroutineScope(
+                SupervisorJob() + Dispatchers.IO +
+                    CoroutineExceptionHandler { _, error -> crashReporter.recordException(error) },
+            )
         private val validateLock = Mutex()
 
         private val _productDetails = MutableStateFlow<List<ProductDetails>>(emptyList())
@@ -129,27 +135,33 @@ class BillingManager
             return withTimeoutOrNull(CONNECT_TIMEOUT_MS) { pending.await() } ?: false
         }
 
+        /**
+         * Ürünleri çeker. Billing 8 tek sorguda abonelik (SUBS) ile tek seferlik (INAPP) ürünü
+         * karıştırmaya izin vermez ("All products should be of the same product type" atar ve
+         * uygulamayı kapatır); bu yüzden her tür ayrı sorgulanır, sonuçlar birleştirilir.
+         */
         suspend fun queryProductDetails() {
             if (!ensureReady()) return
-            val products =
+            val queries =
                 listOf(
-                    QueryProductDetailsParams.Product
-                        .newBuilder()
-                        .setProductId(EntitlementRepository.PRODUCT_YEARLY)
-                        .setProductType(BillingClient.ProductType.SUBS)
-                        .build(),
-                    QueryProductDetailsParams.Product
-                        .newBuilder()
-                        .setProductId(EntitlementRepository.PRODUCT_LIFETIME)
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build(),
+                    BillingClient.ProductType.SUBS to EntitlementRepository.PRODUCT_YEARLY,
+                    BillingClient.ProductType.INAPP to EntitlementRepository.PRODUCT_LIFETIME,
                 )
-            val result = billingClient.queryProductDetails(QueryProductDetailsParams.newBuilder().setProductList(products).build())
-            if (result.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                _productDetails.value = result.productDetailsList.orEmpty()
-            } else {
-                crashReporter.setCustomKey("billing_response_code", result.billingResult.responseCode.toString())
+            val details = mutableListOf<ProductDetails>()
+            for ((type, productId) in queries) {
+                val params =
+                    QueryProductDetailsParams
+                        .newBuilder()
+                        .setProductList(listOf(QueryProductDetailsParams.Product.newBuilder().setProductId(productId).setProductType(type).build()))
+                        .build()
+                val result = billingClient.queryProductDetails(params)
+                if (result.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                    details += result.productDetailsList.orEmpty()
+                } else {
+                    crashReporter.setCustomKey("billing_response_code", result.billingResult.responseCode.toString())
+                }
             }
+            _productDetails.value = details
         }
 
         fun launchPurchase(
