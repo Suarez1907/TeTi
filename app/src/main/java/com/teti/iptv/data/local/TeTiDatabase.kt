@@ -46,7 +46,8 @@ class Converters {
         VodFts::class,
         SeriesFts::class,
     ],
-    version = 3,
+    // v4: 1.2.0'dan (aynı numaralı farklı v3 şeması) güncellemede açılış çökmesini giderir, bkz. SchemaRepair.
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

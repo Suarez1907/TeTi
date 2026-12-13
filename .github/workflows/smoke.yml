@@ -53,6 +53,19 @@ jobs:
           gh release download v1.2.0 -R "$GITHUB_REPOSITORY" -p 'TeTi-v1.2.0.apk' -D rel || true
           gh release download v1.3.0 -R "$GITHUB_REPOSITORY" -p 'TeTi-v1.3.0.apk' -D rel || true
           ls -la rel apk
+      - name: Re-sign all APKs with one key (so upgrade installs work)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore smoke.jks -storepass android -keypass android -alias smoke \
+            -keyalg RSA -keysize 2048 -validity 365 -dname "CN=smoke" >/dev/null
+          mkdir -p signed
+          for f in rel/*.apk apk/app-release.apk; do
+            [ -f "$f" ] || continue
+            "$BT/apksigner" sign --ks smoke.jks --ks-pass pass:android --key-pass pass:android \
+              --ks-key-alias smoke --out "signed/$(basename "$f")" "$f"
+          done
+          mv signed/app-release.apk signed/branch.apk
+          ls -la signed
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -66,10 +79,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: |
-            if [ -f rel/TeTi-v1.3.0.apk ]; then SMOKE_OUT=out/released-fresh ./scripts/smoke-launch.sh rel/TeTi-v1.3.0.apk || echo "RELEASED_V130_FRESH_FAILED"; fi
-            if [ -f rel/TeTi-v1.3.0.apk ] && [ -f rel/TeTi-v1.2.0.apk ]; then SMOKE_OUT=out/released-upgrade ./scripts/smoke-launch.sh rel/TeTi-v1.3.0.apk rel/TeTi-v1.2.0.apk || echo "RELEASED_V130_UPGRADE_FAILED"; fi
-            SMOKE_OUT=out/branch-fresh ./scripts/smoke-launch.sh apk/app-release.apk
+          script: ./scripts/smoke-ci.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

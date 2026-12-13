@@ -29,7 +29,7 @@ object DatabaseModule {
                 context,
                 TeTiDatabase::class.java,
                 "teti_iptv.db",
-            ).addMigrations(TeTiDatabase.MIGRATION_1_2, com.teti.iptv.data.local.Migration2To3)
+            ).addMigrations(*com.teti.iptv.data.local.SchemaRepair.ALL)
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
 
