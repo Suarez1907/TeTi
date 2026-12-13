@@ -18,6 +18,11 @@ object Migration2To3 : Migration(2, 3) {
         backfillSearchKeys(db, "channels", "streamId", "name")
         backfillSearchKeys(db, "vod_movies", "streamId", "title")
         backfillSearchKeys(db, "vod_series", "seriesId", "title")
+        createFtsAndRebuild(db)
+    }
+
+    /** FTS tablolarını ve eşitleme tetikleyicilerini kurar, mevcut satırlardan dizini yeniden doldurur. */
+    internal fun createFtsAndRebuild(db: SupportSQLiteDatabase) {
         FTS.forEach(db::execSQL)
         db.execSQL("INSERT INTO channels_fts(channels_fts) VALUES('rebuild')")
         db.execSQL("INSERT INTO vod_fts(vod_fts) VALUES('rebuild')")
@@ -25,7 +30,7 @@ object Migration2To3 : Migration(2, 3) {
     }
 
     /** Arama anahtarı Kotlin'de (Türkçe kurallarla) üretildiği için SQL ile doldurulamaz. */
-    private fun backfillSearchKeys(
+    internal fun backfillSearchKeys(
         db: SupportSQLiteDatabase,
         table: String,
         idColumn: String,

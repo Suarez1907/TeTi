@@ -72,7 +72,7 @@ class MigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, TeTiDatabase::class.java, name)
-                    .addMigrations(TeTiDatabase.MIGRATION_1_2, Migration2To3)
+                    .addMigrations(*SchemaRepair.ALL)
                     .allowMainThreadQueries()
                     .build()
             try {
