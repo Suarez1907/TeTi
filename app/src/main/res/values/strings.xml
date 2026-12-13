@@ -19,7 +19,7 @@
     <string name="settings_active">Active</string>
     <string name="settings_delete">Delete</string>
     <string name="settings_pro_title">TeTi Pro</string>
-    <string name="settings_pro_subtitle">Unlimited playlists, advanced EPG, TMDB enrichment and backup</string>
+    <string name="settings_pro_subtitle">Unlimited playlists, auto sync, 7-day TV guide, catch-up, TMDB details and backup</string>
     <string name="settings_pro_button">View Pro</string>
     <string name="settings_pro_active">Pro is active</string>
     <string name="settings_legal_title">Legal</string>
@@ -28,9 +28,9 @@
     <string name="paywall_title">TeTi Pro</string>
     <string name="paywall_subtitle">No ads. Just your playlists, better.</string>
     <string name="paywall_free_title">Free</string>
-    <string name="paywall_free_features">1 playlist (Xtream or M3U)\nBasic Live TV, Movies and Series\nBasic search</string>
+    <string name="paywall_free_features">1 playlist (Xtream, M3U link or file)\nLive TV, Movies and Series\nNow/next programme info\nFast search, favorites, parental lock</string>
     <string name="paywall_pro_title">Pro</string>
-    <string name="paywall_pro_features">Unlimited playlists\nAdvanced EPG settings and automatic sync\nTMDB enrichment\nFavorites &amp; settings backup and restore\nAdvanced player features</string>
+    <string name="paywall_pro_features">Unlimited playlists\nAutomatic background sync (12 or 24 h)\n7-day grid TV guide with reminders\nCatch-up (watch from start) and picture-in-picture\nTMDB posters, plot and cast\nBackup and restore to a file</string>
     <string name="paywall_yearly">Pro Yearly — %1$s</string>
     <string name="paywall_lifetime">Pro Lifetime — %1$s</string>
     <string name="paywall_restore">Restore Purchases</string>
@@ -55,4 +55,7 @@
     <string name="player_done">Done</string>
     <string name="player_seek_back_10">Back 10s</string>
     <string name="player_seek_forward_10">Forward 10s</string>
+    <string name="paywall_status_pending">Payment is pending. Pro will turn on when Google Play confirms it.</string>
+    <string name="paywall_status_cancelled">Purchase cancelled.</string>
+    <string name="paywall_status_failed">Purchase failed (code %1$d). Please try again.</string>
 </resources>

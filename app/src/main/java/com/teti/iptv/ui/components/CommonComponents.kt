@@ -189,3 +189,33 @@ fun EmptyHint(text: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Senkron hatası bandı: liste korunur, kullanıcı tekrar deneyebilir veya kapatabilir. */
+@Composable
+fun SyncErrorBanner(
+    message: String?,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (message == null) return
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        color = Color(0xFF3A1414),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = message,
+                color = Color.White,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.TextButton(onClick = onRetry) { Text("Tekrar dene", color = Color.White) }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Kapat", color = TeTiMuted) }
+        }
+    }
+}

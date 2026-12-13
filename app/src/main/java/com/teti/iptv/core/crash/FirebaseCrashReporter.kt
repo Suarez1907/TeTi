@@ -20,7 +20,7 @@ class FirebaseCrashReporter
             key: String,
             value: String,
         ) {
-            runCatching { crashlytics?.setCustomKey(key, value) }
+            runCatching { crashlytics?.setCustomKey(key, LogScrubber.scrub(value)) }
         }
 
         override fun setCustomKey(
@@ -43,12 +43,12 @@ class FirebaseCrashReporter
         ) {
             runCatching {
                 val cl = crashlytics ?: return
-                keys.forEach { (k, v) -> cl.setCustomKey(k, v) }
-                cl.recordException(throwable)
+                keys.forEach { (k, v) -> cl.setCustomKey(k, LogScrubber.scrub(v)) }
+                cl.recordException(SanitizedException.of(throwable))
             }
         }
 
         override fun log(message: String) {
-            runCatching { crashlytics?.log(message) }
+            runCatching { crashlytics?.log(LogScrubber.scrub(message)) }
         }
     }

@@ -8,11 +8,16 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.teti.iptv.data.local.dao.ChannelDao
 import com.teti.iptv.data.local.dao.EpgDao
+import com.teti.iptv.data.local.dao.EpisodeDao
 import com.teti.iptv.data.local.dao.PlaylistDao
 import com.teti.iptv.data.local.dao.SeriesDao
 import com.teti.iptv.data.local.dao.VodDao
 import com.teti.iptv.data.local.dao.WatchHistoryDao
 import com.teti.iptv.data.local.entity.ChannelEntity
+import com.teti.iptv.data.local.entity.ChannelFts
+import com.teti.iptv.data.local.entity.EpisodeEntity
+import com.teti.iptv.data.local.entity.SeriesFts
+import com.teti.iptv.data.local.entity.VodFts
 import com.teti.iptv.data.local.entity.EpgProgramEntity
 import com.teti.iptv.data.local.entity.PlaylistProfileEntity
 import com.teti.iptv.data.local.entity.PlaylistType
@@ -36,8 +41,12 @@ class Converters {
         SeriesEntity::class,
         WatchHistoryEntity::class,
         EpgProgramEntity::class,
+        EpisodeEntity::class,
+        ChannelFts::class,
+        VodFts::class,
+        SeriesFts::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -53,6 +62,8 @@ abstract class TeTiDatabase : RoomDatabase() {
     abstract fun epgDao(): EpgDao
 
     abstract fun watchHistoryDao(): WatchHistoryDao
+
+    abstract fun episodeDao(): EpisodeDao
 
     companion object {
         /**

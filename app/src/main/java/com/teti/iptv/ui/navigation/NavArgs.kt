@@ -1,15 +1,12 @@
 package com.teti.iptv.ui.navigation
 
+
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 
-data class PlaybackRequest(
-    val url: String,
-    val title: String,
-    val contentId: String,
-    val isLive: Boolean
-)
+import com.teti.iptv.repository.PlaybackKind
+import com.teti.iptv.repository.PlaybackTarget
 
 /**
  * Navigasyon yoluna ham yayın adresi koymak, `?`, `&`, `%` ve `/` yüzünden
@@ -27,24 +24,28 @@ object NavArgs {
         }
     }
 
-    fun encodePlayback(url: String, title: String, contentId: String, isLive: Boolean): String {
+    /**
+     * Oynatma isteği rotaya yalnızca tür + kimlik + başlık olarak yazılır. Akış adresi (Xtream'de
+     * içinde kullanıcı adı/şifre bulunur) rotada ve kayıtlı durum paketinde TUTULMAZ; oynatıcı
+     * ViewModel'i adresi veritabanından oynatma anında kurar.
+     */
+    fun encodePlayback(target: PlaybackTarget): String {
         val out = ByteArrayOutputStream()
-        writeString(out, url)
-        writeString(out, title)
-        writeString(out, contentId)
-        out.write(if (isLive) 1 else 0)
+        out.write(target.kind.ordinal)
+        writeString(out, target.contentId)
+        writeString(out, target.title)
+        writeString(out, target.extra)
         return b64(out.toByteArray())
     }
 
-    fun decodePlayback(payload: String): PlaybackRequest? {
+    fun decodePlayback(payload: String): PlaybackTarget? {
         return try {
             val input = ByteArrayInputStream(b64Decode(payload))
-            val url = readString(input)
-            val title = readString(input)
+            val kind = PlaybackKind.entries.getOrNull(input.read()) ?: return null
             val contentId = readString(input)
-            val flag = input.read()
-            if (flag != 0 && flag != 1) return null
-            PlaybackRequest(url, title, contentId, flag == 1)
+            val title = readString(input)
+            val extra = readString(input)
+            PlaybackTarget(kind, contentId, title, extra)
         } catch (_: IllegalArgumentException) {
             null
         } catch (_: IllegalStateException) {

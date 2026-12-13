@@ -18,22 +18,41 @@ import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
 import com.teti.iptv.core.crash.CrashReporter
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.resume
+
+/** Ödeme ekranında gösterilecek satın alma durumu. */
+sealed interface PurchaseStatus {
+    data object Idle : PurchaseStatus
+
+    data object Pending : PurchaseStatus
+
+    data object Cancelled : PurchaseStatus
+
+    data class Failed(
+        val responseCode: Int,
+    ) : PurchaseStatus
+
+    data object Completed : PurchaseStatus
+}
 
 /**
- * Google Play Billing wrapper. Grants [EntitlementRepository] only after a
- * verified, acknowledged purchase. All failures are reported to Crashlytics
- * with anonymous keys only (billing_response_code) — never purchase tokens.
+ * Google Play Billing 8 sarmalayıcısı. Bağlantının sahibi uygulamadır (tek örnek, Application
+ * açılışında başlar); hiçbir ekran bağlantıyı kapatmaz. Kopan bağlantı otomatik yeniden kurulur
+ * (enableAutoServiceReconnection). Pro hakkı yalnızca [EntitlementPolicy] üzerinden ve
+ * yalnızca Play'in başarılı yanıtına göre değişir. Crashlytics'e yalnızca yanıt kodu gider.
  */
 @Singleton
 class BillingManager
@@ -44,6 +63,7 @@ class BillingManager
         private val crashReporter: CrashReporter,
     ) : PurchasesUpdatedListener {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val validateLock = Mutex()
 
         private val _productDetails = MutableStateFlow<List<ProductDetails>>(emptyList())
         val productDetails: StateFlow<List<ProductDetails>> = _productDetails.asStateFlow()
@@ -51,42 +71,66 @@ class BillingManager
         private val _isReady = MutableStateFlow(false)
         val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
+        private val _purchaseStatus = MutableStateFlow<PurchaseStatus>(PurchaseStatus.Idle)
+        val purchaseStatus: StateFlow<PurchaseStatus> = _purchaseStatus.asStateFlow()
+
+        private var connecting: CompletableDeferred<Boolean>? = null
+
         private val billingClient: BillingClient =
             BillingClient
                 .newBuilder(context)
                 .setListener(this)
-                .enablePendingPurchases(
-                    PendingPurchasesParams.newBuilder().enableOneTimeProducts().build(),
-                ).build()
+                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .enableAutoServiceReconnection()
+                .build()
 
+        /** Uygulama açılışında çağrılır: bağlanır, ürünleri çeker ve Pro hakkını Play'e doğrulatır. */
         fun startConnection() {
+            scope.launch {
+                if (ensureReady()) {
+                    queryProductDetails()
+                    restorePurchases()
+                } else {
+                    // Çevrimdışı vb.: önbellekteki abonelik süresi dolduysa düşür.
+                    entitlementRepository.refreshExpiry()
+                }
+            }
+        }
+
+        /** Bağlı değilse bağlanır; en çok 10 sn bekler. */
+        suspend fun ensureReady(): Boolean {
             if (billingClient.isReady) {
                 _isReady.value = true
-                return
+                return true
             }
-            billingClient.startConnection(
-                object : BillingClientStateListener {
-                    override fun onBillingSetupFinished(result: BillingResult) {
-                        _isReady.value = result.responseCode == BillingClient.BillingResponseCode.OK
-                        if (!_isReady.value) {
-                            crashReporter.setCustomKey("billing_response_code", result.responseCode.toString())
-                        } else {
-                            scope.launch {
-                                queryProductDetails()
-                                restorePurchases()
-                            }
-                        }
-                    }
+            val pending =
+                synchronized(this) {
+                    connecting ?: CompletableDeferred<Boolean>().also { deferred ->
+                        connecting = deferred
+                        billingClient.startConnection(
+                            object : BillingClientStateListener {
+                                override fun onBillingSetupFinished(result: BillingResult) {
+                                    val ok = result.responseCode == BillingClient.BillingResponseCode.OK
+                                    _isReady.value = ok
+                                    if (!ok) crashReporter.setCustomKey("billing_response_code", result.responseCode.toString())
+                                    synchronized(this@BillingManager) { connecting = null }
+                                    deferred.complete(ok)
+                                }
 
-                    override fun onBillingServiceDisconnected() {
-                        _isReady.value = false
+                                override fun onBillingServiceDisconnected() {
+                                    _isReady.value = false
+                                    synchronized(this@BillingManager) { connecting = null }
+                                    deferred.complete(false)
+                                }
+                            },
+                        )
                     }
-                },
-            )
+                }
+            return withTimeoutOrNull(CONNECT_TIMEOUT_MS) { pending.await() } ?: false
         }
 
         suspend fun queryProductDetails() {
-            if (!billingClient.isReady) return
+            if (!ensureReady()) return
             val products =
                 listOf(
                     QueryProductDetailsParams.Product
@@ -100,8 +144,7 @@ class BillingManager
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build(),
                 )
-            val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
-            val result = billingClient.queryProductDetails(params)
+            val result = billingClient.queryProductDetails(QueryProductDetailsParams.newBuilder().setProductList(products).build())
             if (result.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 _productDetails.value = result.productDetailsList.orEmpty()
             } else {
@@ -114,104 +157,128 @@ class BillingManager
             productDetails: ProductDetails,
             offerToken: String? = null,
         ) {
-            val product =
-                BillingFlowParams.ProductDetailsParams
-                    .newBuilder()
-                    .setProductDetails(productDetails)
-                    .apply { if (offerToken != null) setOfferToken(offerToken) }
-                    .build()
-            val flowParams =
-                BillingFlowParams
-                    .newBuilder()
-                    .setProductDetailsParamsList(listOf(product))
-                    .build()
-            billingClient.launchBillingFlow(activity, flowParams)
+            scope.launch {
+                if (!ensureReady()) {
+                    _purchaseStatus.value = PurchaseStatus.Failed(BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE)
+                    return@launch
+                }
+                val product =
+                    BillingFlowParams.ProductDetailsParams
+                        .newBuilder()
+                        .setProductDetails(productDetails)
+                        .apply { if (offerToken != null) setOfferToken(offerToken) }
+                        .build()
+                val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(product)).build()
+                activity.runOnUiThread {
+                    val result = billingClient.launchBillingFlow(activity, params)
+                    if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                        _purchaseStatus.value = PurchaseStatus.Failed(result.responseCode)
+                    }
+                }
+            }
+        }
+
+        fun clearPurchaseStatus() {
+            _purchaseStatus.value = PurchaseStatus.Idle
         }
 
         /**
-         * Re-validates entitlement against Play: queries both SUBS and INAPP.
-         * Only a successful (OK) response may change the local cache — on OK
-         * with no active purchase the cached Pro is revoked (cancelled/refunded
-         * entitlement), on any error the cache is left untouched and no new
-         * entitlement is granted from unverified data.
+         * Pro hakkını Play'e göre yeniden hesaplar. Yalnızca iki sorgu da başarılıysa önbellek
+         * değişir; geçici hatada ne Pro verilir ne de geri alınır. Onaylanmamış satın almalar
+         * burada yeniden onaylanmaya çalışılır.
          */
         suspend fun restorePurchases() {
-            if (!billingClient.isReady) return
-            val subs =
-                billingClient.queryPurchasesAsync(
-                    QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+            if (!ensureReady()) return
+            validateLock.withLock {
+                val subs =
+                    billingClient.queryPurchasesAsync(
+                        QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+                    )
+                val inApps =
+                    billingClient.queryPurchasesAsync(
+                        QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
+                    )
+                val failed = listOf(subs.billingResult, inApps.billingResult).firstOrNull { it.responseCode != BillingClient.BillingResponseCode.OK }
+                if (failed != null) {
+                    crashReporter.setCustomKey("billing_response_code", failed.responseCode.toString())
+                    entitlementRepository.refreshExpiry()
+                    return
+                }
+                val purchases = subs.purchasesList + inApps.purchasesList
+                val acknowledgedNow = acknowledgeAll(purchases)
+                entitlementRepository.set(
+                    EntitlementPolicy.fromPlay(snapshots(purchases, acknowledgedNow), System.currentTimeMillis()),
                 )
-            val inApps =
-                billingClient.queryPurchasesAsync(
-                    QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
-                )
-            val bothOk =
-                subs.billingResult.responseCode == BillingClient.BillingResponseCode.OK &&
-                    inApps.billingResult.responseCode == BillingClient.BillingResponseCode.OK
-            if (!bothOk) {
-                // Transient Billing/network error: never grant from unverified
-                // data and never revoke on an inconclusive answer.
-                crashReporter.setCustomKey(
-                    "billing_response_code",
-                    if (subs.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
-                        subs.billingResult.responseCode.toString()
-                    } else {
-                        inApps.billingResult.responseCode.toString()
-                    },
-                )
-                return
             }
-            val purchases =
-                (subs.purchasesList.orEmpty() + inApps.purchasesList.orEmpty())
-                    .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-            if (purchases.isEmpty()) {
-                entitlementRepository.revoke()
-                return
-            }
-            purchases.forEach { handlePurchase(it) }
         }
 
         override fun onPurchasesUpdated(
             result: BillingResult,
             purchases: MutableList<Purchase>?,
         ) {
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                crashReporter.setCustomKey("billing_response_code", result.responseCode.toString())
-                return
-            }
-            purchases
-                .orEmpty()
-                .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                .forEach { scope.launch { handlePurchase(it) } }
-        }
-
-        private suspend fun handlePurchase(purchase: Purchase) {
-            val productId = purchase.products.firstOrNull() ?: return
-            if (!purchase.isAcknowledged) {
-                val params =
-                    AcknowledgePurchaseParams
-                        .newBuilder()
-                        .setPurchaseToken(purchase.purchaseToken)
-                        .build()
-                billingClient.acknowledgePurchase(params)
-            }
-            val expiresAtMs =
-                if (productId == EntitlementRepository.PRODUCT_YEARLY) {
-                    // Subscription expiry is authoritative from Play; store a generous
-                    // window and let restorePurchases() re-validate on every launch.
-                    System.currentTimeMillis() + YEAR_MS
-                } else {
-                    null // lifetime
+            when (result.responseCode) {
+                BillingClient.BillingResponseCode.OK -> {
+                    val list = purchases.orEmpty()
+                    if (list.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                        _purchaseStatus.value = PurchaseStatus.Pending
+                    }
+                    scope.launch {
+                        // Onay ve hak hesabı restorePurchases içinde, Play'in güncel listesiyle yapılır.
+                        restorePurchases()
+                        if (entitlementRepository.current().isActive()) _purchaseStatus.value = PurchaseStatus.Completed
+                    }
                 }
-            entitlementRepository.grant(productId, expiresAtMs)
+                BillingClient.BillingResponseCode.USER_CANCELED -> _purchaseStatus.value = PurchaseStatus.Cancelled
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> scope.launch { restorePurchases() }
+                else -> {
+                    crashReporter.setCustomKey("billing_response_code", result.responseCode.toString())
+                    _purchaseStatus.value = PurchaseStatus.Failed(result.responseCode)
+                }
+            }
         }
 
-        fun endConnection() {
-            runCatching { billingClient.endConnection() }
-            _isReady.value = false
+        /**
+         * Onaylanmamış satın almaları onaylar; başarısızsa artan beklemeyle üç kez dener.
+         * @return başarıyla onaylanan satın alma jetonları.
+         */
+        private suspend fun acknowledgeAll(purchases: List<Purchase>): Set<String> {
+            val acknowledged = mutableSetOf<String>()
+            purchases
+                .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }
+                .forEach { purchase ->
+                    val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
+                    for (attempt in 1..ACK_ATTEMPTS) {
+                        val code = billingClient.acknowledgePurchase(params).responseCode
+                        if (code == BillingClient.BillingResponseCode.OK) {
+                            acknowledged += purchase.purchaseToken
+                            break
+                        }
+                        crashReporter.setCustomKey("billing_ack_response_code", code.toString())
+                        if (attempt < ACK_ATTEMPTS) delay(ACK_BACKOFF_MS * attempt)
+                    }
+                }
+            return acknowledged
         }
+
+        private fun snapshots(
+            purchases: List<Purchase>,
+            acknowledgedNow: Set<String>,
+        ): List<PurchaseSnapshot> =
+            purchases.flatMap { purchase ->
+                purchase.products.map { productId ->
+                    PurchaseSnapshot(
+                        productId = productId,
+                        purchased = purchase.purchaseState == Purchase.PurchaseState.PURCHASED,
+                        pending = purchase.purchaseState == Purchase.PurchaseState.PENDING,
+                        // Az önce onaylananlar yerel nesnede hâlâ "onaysız" görünür.
+                        acknowledged = purchase.isAcknowledged || purchase.purchaseToken in acknowledgedNow,
+                    )
+                }
+            }
 
         private companion object {
-            const val YEAR_MS = 365L * 24 * 60 * 60 * 1000
+            const val CONNECT_TIMEOUT_MS = 10_000L
+            const val ACK_ATTEMPTS = 3
+            const val ACK_BACKOFF_MS = 1_000L
         }
     }

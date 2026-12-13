@@ -19,7 +19,7 @@
     <string name="settings_active">Activo</string>
     <string name="settings_delete">Eliminar</string>
     <string name="settings_pro_title">TeTi Pro</string>
-    <string name="settings_pro_subtitle">Listas ilimitadas, EPG avanzado, enriquecimiento TMDB y copia de seguridad</string>
+    <string name="settings_pro_subtitle">Listas ilimitadas, sincronización automática, guía de 7 días, catch-up, datos de TMDB y copia de seguridad</string>
     <string name="settings_pro_button">Ver Pro</string>
     <string name="settings_pro_active">Pro está activo</string>
     <string name="settings_legal_title">Legal</string>
@@ -28,9 +28,9 @@
     <string name="paywall_title">TeTi Pro</string>
     <string name="paywall_subtitle">Sin anuncios. Solo tus listas, mejor.</string>
     <string name="paywall_free_title">Gratis</string>
-    <string name="paywall_free_features">1 lista (Xtream o M3U)\nTV en vivo, películas y series básicos\nBúsqueda básica</string>
+    <string name="paywall_free_features">1 lista (Xtream, enlace M3U o archivo)\nTV en directo, películas y series\nInformación de ahora/siguiente\nBúsqueda rápida, favoritos, control parental</string>
     <string name="paywall_pro_title">Pro</string>
-    <string name="paywall_pro_features">Listas ilimitadas\nAjustes EPG avanzados y sincronización automática\nEnriquecimiento TMDB\nCopia y restauración de favoritos y ajustes\nFunciones avanzadas del reproductor</string>
+    <string name="paywall_pro_features">Listas ilimitadas\nSincronización automática en segundo plano (12 o 24 h)\nGuía de TV en cuadrícula de 7 días con recordatorios\nCatch-up (ver desde el inicio) e imagen en imagen\nPósteres, sinopsis y reparto de TMDB\nCopia de seguridad y restauración en un archivo</string>
     <string name="paywall_yearly">Pro Anual — %1$s</string>
     <string name="paywall_lifetime">Pro de por vida — %1$s</string>
     <string name="paywall_restore">Restaurar compras</string>
@@ -55,4 +55,7 @@
     <string name="player_done">Listo</string>
     <string name="player_seek_back_10">Retroceder 10s</string>
     <string name="player_seek_forward_10">Avanzar 10s</string>
+    <string name="paywall_status_pending">Pago pendiente. Pro se activará cuando Google Play lo confirme.</string>
+    <string name="paywall_status_cancelled">Compra cancelada.</string>
+    <string name="paywall_status_failed">La compra falló (código %1$d). Inténtalo de nuevo.</string>
 </resources>

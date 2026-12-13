@@ -49,6 +49,8 @@ import coil3.compose.AsyncImage
 import com.teti.iptv.ui.components.RatingBadge
 import com.teti.iptv.ui.components.tetiClickable
 import com.teti.iptv.ui.navigation.NavArgs
+import com.teti.iptv.repository.PlaybackKind
+import com.teti.iptv.repository.PlaybackTarget
 import com.teti.iptv.ui.theme.TeTiAmber
 import com.teti.iptv.ui.theme.TeTiAmberDeep
 import com.teti.iptv.ui.theme.TeTiMuted
@@ -60,7 +62,7 @@ import com.teti.iptv.ui.viewmodel.DetailViewModel
 fun VodDetailScreen(
     streamId: String,
     onBack: () -> Unit,
-    onPlay: (url: String, title: String) -> Unit,
+    onPlay: (PlaybackTarget) -> Unit,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val decodedId = NavArgs.decodeId(streamId)
@@ -77,7 +79,7 @@ fun VodDetailScreen(
         bottomBar = {
             if (movie != null) {
                 Button(
-                    onClick = { onPlay(movie.streamUrl, movie.title) },
+                    onClick = { onPlay(PlaybackTarget(PlaybackKind.MOVIE, movie.streamId, movie.title)) },
                     colors = ButtonDefaults.buttonColors(containerColor = TeTiAmber, contentColor = TeTiAmberDeep),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -144,7 +146,7 @@ fun VodDetailScreen(
 fun SeriesDetailScreen(
     seriesId: String,
     onBack: () -> Unit,
-    onPlayEpisode: (url: String, title: String, contentId: String) -> Unit,
+    onPlayEpisode: (PlaybackTarget) -> Unit,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val decodedId = NavArgs.decodeId(seriesId)
@@ -232,12 +234,7 @@ fun SeriesDetailScreen(
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
                                 .tetiClickable {
-                                    val url = viewModel.getEpisodeStreamUrl(ep) ?: return@tetiClickable
-                                    onPlayEpisode(
-                                        url,
-                                        "${show.title} S${selectedSeason}E${ep.episodeNum}",
-                                        "${decodedId}_${ep.id}"
-                                    )
+                                    onPlayEpisode(viewModel.episodeTarget(decodedId, show.title, selectedSeason, ep))
                                 },
                             color = TeTiSurface,
                             shape = RoundedCornerShape(14.dp)

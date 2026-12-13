@@ -1,6 +1,10 @@
 package com.teti.iptv
 
+import android.app.PictureInPictureParams
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Rational
+import com.teti.iptv.player.PipState
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +18,7 @@ import androidx.navigation.navArgument
 import com.teti.iptv.ui.navigation.MainShell
 import com.teti.iptv.ui.navigation.NavArgs
 import com.teti.iptv.ui.navigation.Screen
+import com.teti.iptv.ui.screen.GuideScreen
 import com.teti.iptv.ui.screen.PaywallScreen
 import com.teti.iptv.ui.screen.PlayerScreen
 import com.teti.iptv.ui.screen.SeriesDetailScreen
@@ -23,6 +28,27 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @javax.inject.Inject
+    lateinit var playerManager: com.teti.iptv.player.TeTiPlayerManager
+
+    /** Ana Ekran tuşu: oynatıcı açık ve oynuyorsa resim içinde resme geç (Pro). */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (PipState.enabled && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            runCatching {
+                enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+            }
+        }
+    }
+
+    /** Bellek baskısında sıcak tutulan oynatıcıyı bırak (oynatıcı ekranı açık değilse). */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !PipState.enabled) {
+            playerManager.release()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -38,6 +64,14 @@ class MainActivity : ComponentActivity() {
                         MainShell(navController)
                     }
 
+                    composable(Screen.Guide.route) {
+                        GuideScreen(
+                            onBack = { navController.popBackStack() },
+                            onPlay = { target -> navController.navigate(Screen.Player.createRoute(target)) { launchSingleTop = true } },
+                            onOpenPaywall = { navController.navigate(Screen.Paywall.route) { launchSingleTop = true } },
+                        )
+                    }
+
                     composable(Screen.Paywall.route) {
                         PaywallScreen(onBack = { navController.popBackStack() })
                     }
@@ -50,11 +84,8 @@ class MainActivity : ComponentActivity() {
                         VodDetailScreen(
                             streamId = streamId,
                             onBack = { navController.popBackStack() },
-                            onPlay = { url, title ->
-                                val id = NavArgs.decodeId(streamId)
-                                navController.navigate(
-                                    Screen.Player.createRoute(url, title, id, isLive = false),
-                                ) { launchSingleTop = true }
+                            onPlay = { target ->
+                                navController.navigate(Screen.Player.createRoute(target)) { launchSingleTop = true }
                             },
                         )
                     }
@@ -67,10 +98,8 @@ class MainActivity : ComponentActivity() {
                         SeriesDetailScreen(
                             seriesId = seriesId,
                             onBack = { navController.popBackStack() },
-                            onPlayEpisode = { url, title, contentId ->
-                                navController.navigate(
-                                    Screen.Player.createRoute(url, title, contentId, isLive = false),
-                                ) { launchSingleTop = true }
+                            onPlayEpisode = { target ->
+                                navController.navigate(Screen.Player.createRoute(target)) { launchSingleTop = true }
                             },
                         )
                     }
@@ -79,14 +108,12 @@ class MainActivity : ComponentActivity() {
                         route = Screen.Player.route,
                         arguments = listOf(navArgument("payload") { type = NavType.StringType }),
                     ) { entry ->
-                        val request = NavArgs.decodePlayback(entry.arguments?.getString("payload").orEmpty())
-                        PlayerScreen(
-                            streamUrl = request?.url.orEmpty(),
-                            title = request?.title ?: "Oynatıcı",
-                            contentId = request?.contentId.orEmpty(),
-                            isLive = request?.isLive == true,
-                            onBack = { navController.popBackStack() },
-                        )
+                        val target = NavArgs.decodePlayback(entry.arguments?.getString("payload").orEmpty())
+                        if (target == null) {
+                            androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
+                        } else {
+                            PlayerScreen(target = target, onBack = { navController.popBackStack() })
+                        }
                     }
                 }
             }

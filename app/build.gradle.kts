@@ -33,15 +33,31 @@ android {
     defaultConfig {
         applicationId = "com.teti.iptv"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing: set TETI_KEYSTORE_FILE, TETI_KEYSTORE_PASSWORD, TETI_KEY_ALIAS and
+    // TETI_KEY_PASSWORD (CI fills them from repository secrets). Without them the release
+    // APK is signed with the debug key so it still installs; an unsigned APK does not.
+    val releaseKeystore = System.getenv("TETI_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("TETI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TETI_KEY_ALIAS")
+                keyPassword = System.getenv("TETI_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -63,6 +79,16 @@ android {
     sourceSets {
         getByName("androidTest") {
             assets.srcDirs("$projectDir/schemas")
+        }
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric'in Android imajını da aynadan indir (Maven Central 429 verebiliyor).
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2",
+            )
         }
     }
 }
@@ -117,12 +143,14 @@ dependencies {
     // Google Play Billing (Freemium Pro). No ad SDK by design.
     implementation(libs.billing.ktx)
 
-    // Encrypted storage for the Pro entitlement cache (is_pro).
-    implementation(libs.androidx.security.crypto)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)

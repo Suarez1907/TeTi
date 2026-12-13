@@ -1,5 +1,6 @@
 package com.teti.iptv.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -18,7 +19,7 @@ import kotlinx.serialization.Serializable
 data class SeriesEntity(
     @PrimaryKey val seriesId: String,
     val profileId: Long,
-    val title: String,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val title: String,
     val categoryName: String,
     val posterUrl: String? = null,
     val backdropUrl: String? = null,
@@ -27,4 +28,6 @@ data class SeriesEntity(
     val releaseYear: Int? = null,
     val lastModified: Long = 0L,
     val isFavorite: Boolean = false,
+    val searchKey: String = "",
+    val syncGen: Long = 0,
 )

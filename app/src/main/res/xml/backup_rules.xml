@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and older auto backup. Only harmless UI preferences may leave the device:
+  the database (playlist credentials, history), the encrypted Pro entitlement (bound to an
+  AndroidKeyStore key that does not survive restore) and parental PIN settings stay local.
+  Users move their data with Settings › Backup instead.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="teti_preferences.xml" />
+    <exclude domain="sharedpref" path="teti_entitlement_v2.xml" />
+    <exclude domain="sharedpref" path="teti_metrics.xml" />
+    <exclude domain="file" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

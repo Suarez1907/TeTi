@@ -18,6 +18,15 @@ interface WatchHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: WatchHistoryEntity)
 
+    @Query("DELETE FROM watch_history WHERE profileId = :profileId")
+    suspend fun deleteByProfile(profileId: Long)
+
+    @Query("SELECT * FROM watch_history")
+    suspend fun getAll(): List<WatchHistoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<WatchHistoryEntity>)
+
     @Query("DELETE FROM watch_history WHERE contentId = :contentId")
     suspend fun delete(contentId: String)
 }

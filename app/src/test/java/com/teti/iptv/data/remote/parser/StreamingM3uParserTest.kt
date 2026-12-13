@@ -73,4 +73,51 @@ class StreamingM3uParserTest {
             )
             assertEquals("Title, With Comma", channels.single().name)
         }
+
+    @Test
+    fun `reads vlc options catchup shift header epg and series episodes`() =
+        runTest {
+            val m3u =
+                """
+                #EXTM3U url-tvg="http://epg/guide.xml.gz"
+                #EXTINF:-1 tvg-id="spor1" catchup="shift" catchup-days="3" tvg-shift="-1.5" group-title="Spor",Spor Bir
+                #EXTVLCOPT:http-user-agent=CustomUA/1.0
+                #EXTVLCOPT:http-referrer=http://ref/
+                http://server/live/9.ts
+                #EXTINF:-1 group-title="Dizi",Kuzey S02E05
+                http://server/series/u/p/77.mkv
+                #EXTINF:-1 group-title="Dizi",Kuzey S02E06
+                http://server/series/u/p/78.mkv
+                """.trimIndent()
+
+            val channels = mutableListOf<ChannelEntity>()
+            val vods = mutableListOf<VodEntity>()
+            val series = mutableListOf<com.teti.iptv.data.local.entity.SeriesEntity>()
+            val episodes = mutableListOf<com.teti.iptv.data.local.entity.EpisodeEntity>()
+            var epgUrl: String? = null
+            parser.parse(
+                ByteArrayInputStream(m3u.toByteArray(Charsets.UTF_8)),
+                profileId = 3L,
+                onChannelsBatch = { channels.addAll(it) },
+                onVodBatch = { vods.addAll(it) },
+                onSeriesBatch = { series.addAll(it) },
+                onEpisodesBatch = { episodes.addAll(it) },
+                onHeader = { epgUrl = it.epgUrl },
+            )
+
+            assertEquals("http://epg/guide.xml.gz", epgUrl)
+            val ch = channels.single()
+            assertEquals("CustomUA/1.0", ch.userAgent)
+            assertEquals("http://ref/", ch.referrer)
+            assertEquals("shift", ch.catchupType)
+            assertEquals(3, ch.archiveDays)
+            assertEquals(-90, ch.tvgShiftMinutes)
+            assertEquals("spor bir spor", ch.searchKey)
+
+            // /series/ adresleri filme sayılmaz.
+            assertTrue(vods.isEmpty())
+            assertEquals("Kuzey", series.single().title)
+            assertEquals(listOf(5, 6), episodes.map { it.episode })
+            assertEquals(2, episodes.first().season)
+        }
 }

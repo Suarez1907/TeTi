@@ -1,5 +1,6 @@
 package com.teti.iptv.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -18,7 +19,7 @@ import kotlinx.serialization.Serializable
 data class VodEntity(
     @PrimaryKey val streamId: String,
     val profileId: Long,
-    val title: String,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val title: String,
     val categoryName: String,
     val streamUrl: String,
     val posterUrl: String? = null,
@@ -28,4 +29,8 @@ data class VodEntity(
     val containerExtension: String? = null,
     val addedTimestamp: Long = 0L,
     val isFavorite: Boolean = false,
+    val searchKey: String = "",
+    val userAgent: String? = null,
+    val referrer: String? = null,
+    val syncGen: Long = 0,
 )
